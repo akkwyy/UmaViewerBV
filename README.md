@@ -48,3 +48,5 @@ Shows 中选择歌曲与角色，使用 Subtitles 和 Recommended cast & outfits
 | `ExternalTools/pmx` | PMX 工作台及其依赖模块 |
 
 功能源码入口与实现说明见 [交接文档](交接文档.md)。项目基于 [katboi01/UmaViewer](https://github.com/katboi01/UmaViewer)，当前 fork 来自 [Yuweisha/UmaViewerBV](https://github.com/Yuweisha/UmaViewerBV)，第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+维护与反馈见 [CONTRIBUTING.md](CONTRIBUTING.md)。

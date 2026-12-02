@@ -1,0 +1,54 @@
+name: iOS port or build issue
+description: Report an iOS export, IL2CPP, OpenFruit, signing, or launch problem in this fork.
+title: "[iOS] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This repository is a personal fork. Do not include secrets, Unity license data, signing certificates, proprietary databases, game resources, or complete IPA files.
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: Which commit or branch did you test?
+      placeholder: a90a13a8
+    validations:
+      required: true
+  - type: input
+    id: unity
+    attributes:
+      label: Unity version
+      description: Editor version and installed build-support modules.
+      placeholder: 2022.3.62f3 with iOS Build Support and Windows IL2CPP
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Describe the export, IL2CPP, packaging, signing, or launch step that fails.
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Error or crash report
+      description: Paste the shortest relevant log excerpt. Remove credentials and local personal paths first.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and installation method
+      description: Device model, iOS version, and whether you used TrollStore, LiveContainer, SideStore, or another signer.
+      placeholder: iPad..., iOS ..., LiveContainer
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I removed secrets, signing material, proprietary assets, and personal paths from the report.
+          required: true
+        - label: I confirmed this issue is related to the fork's iOS work rather than an upstream-only problem.
+          required: true
