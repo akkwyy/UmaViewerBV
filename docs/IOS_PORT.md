@@ -1,0 +1,46 @@
+# iOS port
+
+Target editor: Unity 2022.3.62f3c1 (China edition).
+
+Required editor modules:
+
+- iOS Build Support
+- Windows Build Support (IL2CPP)
+
+## First milestone
+
+Export a Unity-generated Xcode project from Windows without changing the upstream desktop or Android behavior.
+
+Use:
+
+```text
+UmaViewer > iOS > Export Xcode Project
+```
+
+or run batch mode with:
+
+```text
+-executeMethod UmaViewer.EditorTools.BuildIos.ExportFromCommandLine
+```
+
+The generated project is written to `Builds/iOS` and remains ignored by Git.
+
+## Platform behavior in the first pass
+
+- CySpring native simulation is disabled on the iOS player. Desktop and Android keep using their native libraries.
+- Live MP4 export is hidden and rejected on iOS. It still works on Windows and Android.
+- Standalone mode is recognized on iOS, but rebuilding game databases is still Windows/Android-only.
+- iOS requires prebuilt `meta_umaviewer` and `master_umaviewer.mdb` in the configured standalone data path.
+- File picker, sharing, safe-area layout, and a native VideoToolbox encoder are follow-up work.
+
+## Bundle settings
+
+The editor script currently applies:
+
+- Bundle ID: `com.akkw.umaviewer`
+- Minimum iOS: `15.0`
+- Architecture: ARM64
+- Scripting backend: IL2CPP
+- Graphics API: Metal
+- Device family: iPhone and iPad
+- Default orientation: landscape

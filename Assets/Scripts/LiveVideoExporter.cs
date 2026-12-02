@@ -91,6 +91,7 @@ public sealed class LiveVideoExporter : MonoBehaviour
     public static void Begin(UmaViewerUI ui,LiveEntry song,LiveRenderSettings options,string directory)
     {
         if(IsActive)throw new InvalidOperationException("A Live render is already running");
+        if(Application.platform==RuntimePlatform.IPhonePlayer)throw new PlatformNotSupportedException(LiveRenderSettings.IosUnsupportedMessage);
         if(Application.platform!=RuntimePlatform.Android)LiveRenderSettings.RequireFfmpeg();
         options.Validate();
         var owner=new GameObject("Live video export");

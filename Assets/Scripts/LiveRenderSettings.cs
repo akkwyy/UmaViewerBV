@@ -7,6 +7,8 @@ using UnityEngine;
 [Serializable]
 public sealed class LiveRenderSettings
 {
+    public static bool IsVideoExportSupported => Application.platform != RuntimePlatform.IPhonePlayer;
+    public const string IosUnsupportedMessage = "Live video export is not available on iOS yet.";
     public static readonly Vector2Int[] Resolutions = {
         new Vector2Int(1280,720),new Vector2Int(1920,1080),new Vector2Int(2560,1440),new Vector2Int(3840,2160),
         new Vector2Int(1920,1200),new Vector2Int(2560,1600),new Vector2Int(3840,2400),

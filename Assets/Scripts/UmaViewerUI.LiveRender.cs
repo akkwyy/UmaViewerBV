@@ -30,11 +30,14 @@ public partial class UmaViewerUI
         rect.anchorMin=rect.anchorMax=new Vector2(.5f,0);
         rect.anchoredPosition=new Vector2(60,40);rect.sizeDelta=new Vector2(220,50);
         _liveRenderButton.name="RenderButton";
+        _liveRenderButton.gameObject.SetActive(LiveRenderSettings.IsVideoExportSupported);
     }
 
     public void RenderLive()
     {
         if(currentLive==null||LiveVideoExporter.IsActive)return;
+        if(!LiveRenderSettings.IsVideoExportSupported)
+        { ShowMessage(LiveRenderSettings.IosUnsupportedMessage,UIMessageType.Error);return; }
         // Android 用 MediaCodec 硬编，不依赖外部 ffmpeg（IL2CPP 下本来也起不了子进程）
         if(Application.platform!=RuntimePlatform.Android&&!LiveRenderSettings.FfmpegDetected)
         { ShowMessage(LiveRenderSettings.FfmpegMissingMessage,UIMessageType.Error);return; }

@@ -7,7 +7,8 @@ public static class UmaStandalone
 {
     public static bool IsSupportedPlatform => UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WindowsPlayer
         || UnityEngine.Application.platform == UnityEngine.RuntimePlatform.WindowsEditor
-        || UnityEngine.Application.platform == UnityEngine.RuntimePlatform.Android;
+        || UnityEngine.Application.platform == UnityEngine.RuntimePlatform.Android
+        || UnityEngine.Application.platform == UnityEngine.RuntimePlatform.IPhonePlayer;
 
     public static IEnumerator Initialize(Action<string, UIMessageType> progress, Action<bool> completed)
         => Run(InitializeCore(progress, completed), progress, completed);
@@ -51,7 +52,7 @@ public static class UmaStandalone
     {
         if (!IsSupportedPlatform || Config.Instance.Region != Region.Jp)
         {
-            progress?.Invoke("Standalone database rebuilding currently supports the Japan region on Windows and Android.", UIMessageType.Error);
+            progress?.Invoke("Standalone database rebuilding currently supports the Japan region on Windows and Android. iOS requires preloaded meta_umaviewer and master_umaviewer.mdb.", UIMessageType.Error);
             completed(false);
             yield break;
         }
