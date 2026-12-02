@@ -1,0 +1,163 @@
+name: Build unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or tag to build
+        required: true
+        default: local/ios
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ipa-${{ inputs.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Unity iOS + unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 180
+    env:
+      UNITY_VERSION: 2022.3.62f3
+      IOS_OUTPUT: Builds/iOS
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          lfs: true
+
+      - name: Check Unity license secrets
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${UNITY_LICENSE:-}" ] && [ -z "${UNITY_SERIAL:-}" ]; then
+            echo "缺少 UNITY_LICENSE 或 UNITY_SERIAL"
+            exit 1
+          fi
+          if [ -z "${UNITY_EMAIL:-}" ] || [ -z "${UNITY_PASSWORD:-}" ]; then
+            echo "缺少 UNITY_EMAIL 或 UNITY_PASSWORD"
+            exit 1
+          fi
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "16.4"
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Verify project version
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'm_EditorVersion: 2022.3.62f3' ProjectSettings/ProjectVersion.txt
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-iOS-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-iOS-
+
+      - name: Export Xcode project
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          unityVersion: 2022.3.62f3
+          targetPlatform: iOS
+          buildMethod: UmaViewer.EditorTools.BuildIos.ExportFromCommandLine
+          buildsPath: Builds
+          allowDirtyBuild: true
+
+      - name: Verify Xcode project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "$IOS_OUTPUT/Unity-iPhone.xcodeproj"
+          test -f "$IOS_OUTPUT/UnityFramework/Info.plist"
+
+      - name: Ensure UnityFramework principal class
+        shell: bash
+        run: |
+          set -euo pipefail
+          plist="$IOS_OUTPUT/UnityFramework/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :NSPrincipalClass" "$plist" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSPrincipalClass string UnityFramework" "$plist"
+
+      - name: Fix Unity script permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          find "$IOS_OUTPUT" -type f -name '*.sh' -exec chmod +x {} +
+          find "$IOS_OUTPUT" -type f -iname 'usymtool*' -exec chmod +x {} +
+
+      - name: Build unsigned app
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project "$IOS_OUTPUT/Unity-iPhone.xcodeproj" \
+            -scheme Unity-iPhone \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          products="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos"
+          app="$(find "$products" -maxdepth 1 -name '*.app' -print -quit)"
+          if [ -z "$app" ]; then
+            echo "No .app was produced under $products"
+            exit 1
+          fi
+
+          payload="$RUNNER_TEMP/Payload"
+          rm -rf "$payload"
+          mkdir -p "$payload"
+          cp -R "$app" "$payload/"
+
+          ipa="$RUNNER_TEMP/UmaViewerBV-unsigned.ipa"
+          rm -f "$ipa"
+          ditto -c -k --sequesterRsrc --keepParent "$payload" "$ipa"
+
+          echo "APP=$app"
+          echo "IPA=$ipa"
+          unzip -t "$ipa"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$app/Info.plist"
+          file "$app/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: UmaViewerBV-unsigned-ipa
+          path: ${{ runner.temp }}/UmaViewerBV-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
