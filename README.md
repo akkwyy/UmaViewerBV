@@ -2,7 +2,7 @@
 
 这是个人维护的 fork，不是 [Yuweisha/UmaViewerBV](https://github.com/Yuweisha/UmaViewerBV) 的官方仓库。iOS 移植在 `local/ios` 分支。
 
-上游没有明确 LICENSE，本仓库不额外授权，详见 [NOTICE](NOTICE)。仓库不附 IPA、游戏资源、`meta`、`master.mdb` 或密钥。仓库约 280 MB，克隆会比较慢。
+上游没有明确 LICENSE，本仓库不额外授权，详见 [NOTICE](NOTICE)。
 
 Unity 资源查看与 Live 播放工程，包含 Standalone 资源下载、角色与服装选择、字幕、视频渲染和 CySpring 物理。
 
@@ -22,10 +22,10 @@ Unity 资源查看与 Live 播放工程，包含 Standalone 资源下载、角�
 
 iOS 移植保持上游 Windows/Android 功能不变，并在独立分支中补充 iOS 构建配置：
 
-- 本地验证使用 Unity `2022.3.62f3c1`，提交中的 `ProjectVersion.txt` 仍保持上游 `2022.3.62f3`，避免把中国版 c1 的版本号写进上游历史。
+- 本地使用 Unity `2022.3.62f3c1`，提交中的 `ProjectVersion.txt` 仍保持上游 `2022.3.62f3`。
 - 需要安装 `iOS Build Support` 和 `Windows Build Support (IL2CPP)`。
 - 使用 `UmaViewer > iOS > Export Xcode Project` 导出 Xcode 工程。
-- CySpring 和 SQLite3MC 使用 arm64 iOS 静态库；Live MP4 导出在 iOS 第一版中禁用。
+- CySpring 和 SQLite3MC 使用 arm64 iOS 静态库；Live MP4 导出在 iOS 第一版中尚不支持。
 - iOS 端仍需预置 `meta_umaviewer` 和 `master_umaviewer.mdb`；文件选择器、分享、安全区布局和原生 VideoToolbox 编码属于后续工作。
 
 构建细节见 [iOS port 文档](docs/IOS_PORT.md)。该分支目前是实验性移植，尚未宣称达到上游桌面版的完整兼容度。
