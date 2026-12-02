@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Upstream UmaViewerBV issues
+  - name: 上游问题
     url: https://github.com/Yuweisha/UmaViewerBV/issues
-    about: Report issues that also affect the upstream project there, not in this personal fork.
+    about: 上游 Windows/Android 也有的问题请发到上游仓库。

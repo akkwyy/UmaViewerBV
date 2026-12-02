@@ -51,3 +51,9 @@ Thumbs.db
 .env.*
 /Native/UmaSpringNative/build/
 /Native/SQLite3MC/build/
+
+# Generated debugging files
+/fontaudit.txt
+/fontfix.txt
+/fontfix2.txt
+/panellayout.json

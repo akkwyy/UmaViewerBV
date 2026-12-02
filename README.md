@@ -1,9 +1,8 @@
 # UmaViewer
 
-> [!IMPORTANT]
-> 这是 [akkwyy/UmaViewerBV](https://github.com/akkwyy/UmaViewerBV) 的个人 fork，不是 [Yuweisha/UmaViewerBV](https://github.com/Yuweisha/UmaViewerBV) 的官方仓库。
-> `local/ios` 分支用于实验性 iOS 移植；上游仓库当前没有提供明确的 `LICENSE`，因此本 fork 不通过 README 或分支重新授权上游代码。
-> 本仓库不发布 IPA、游戏原始资源、密钥、`meta` 数据库或 `master.mdb`。与 iOS 移植有关的问题请留在这个 fork，不要打扰上游仓库。
+这是个人维护的 fork，不是 [Yuweisha/UmaViewerBV](https://github.com/Yuweisha/UmaViewerBV) 的官方仓库。iOS 移植在 `local/ios` 分支。
+
+上游没有明确 LICENSE，本仓库不额外授权，详见 [NOTICE](NOTICE)。仓库不附 IPA、游戏资源、`meta`、`master.mdb` 或密钥。仓库约 280 MB，克隆会比较慢。
 
 Unity 资源查看与 Live 播放工程，包含 Standalone 资源下载、角色与服装选择、字幕、视频渲染和 CySpring 物理。
 

@@ -1,24 +1,15 @@
-# Unity license setup for GitHub Actions
+# Unity CI 激活
 
-This repository uses `game-ci/unity-builder@v4`. The activation workflow only creates a Unity manual activation file; it does not store or upload a license.
+`Activate.yml` 只生成 `.alf` 文件，不保存 license。
 
-## Personal license
+个人版：
 
-1. Open **Actions → Acquire activation file → Run workflow**.
-2. Download the generated `.alf` artifact after the workflow finishes.
-3. Open <https://license.unity3d.com/manual>, upload the `.alf` file, and download the generated `.ulf` license.
-4. In **Settings → Secrets and variables → Actions**, create:
-   - `UNITY_LICENSE`: the complete contents of the `.ulf` file.
-   - `UNITY_EMAIL`: the email address associated with the Unity account.
-   - `UNITY_PASSWORD`: the Unity account password.
-5. Sign out of Unity Hub after copying the `.ulf` file so the local Personal license seat is released before CI uses it.
+1. 打开 Actions → Acquire activation file → Run workflow。
+2. 下载生成的 artifact。
+3. 打开 <https://license.unity3d.com/manual>，上传 `.alf`，下载 `.ulf`。
+4. 在 Settings → Secrets and variables → Actions 里添加 `UNITY_LICENSE`、`UNITY_EMAIL`、`UNITY_PASSWORD`。
+5. 复制完 `.ulf` 后退出 Unity Hub，释放本机的 Personal license 席位。
 
-## Professional license
+Plus / Pro 再加 `UNITY_SERIAL`。
 
-Create the same email/password secrets and add:
-
-- `UNITY_SERIAL`: the Unity Plus or Pro serial supplied by Unity.
-
-Do not commit `.alf`, `.ulf`, passwords, serials, keystores, or any other credentials. The build workflow reads them only from GitHub Actions secrets.
-
-Reference: <https://game.ci/docs/github/activation/>
+不要把 `.alf`、`.ulf`、密码、serial 或 keystore 提交进仓库。
