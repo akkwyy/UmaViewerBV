@@ -10,6 +10,24 @@
 *.unity text eol=lf
 *.asset text eol=lf
 *.dll binary
+*.a binary
+*.so binary
+*.dylib binary
+*.otf binary
+*.ttf binary
+*.ttc binary
+*.woff binary
+*.woff2 binary
 *.png binary
 *.jpg binary
-*.ttf binary
+*.jpeg binary
+*.bmp binary
+*.psd binary
+*.fbx binary
+*.bytes binary
+*.zip binary
+*.7z binary
+*.wav binary
+*.mp3 binary
+*.mp4 binary
+*.mov binary

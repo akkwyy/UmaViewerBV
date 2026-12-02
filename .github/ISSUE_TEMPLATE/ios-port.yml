@@ -1,0 +1,50 @@
+name: iOS 构建 / 启动问题
+description: Unity iOS 导出、IL2CPP、OpenFruit、签名或启动失败
+title: "[iOS] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这是个人 fork。提交前请去掉密钥、证书、Unity license、IPA、游戏资源和数据库。
+        OpenFruit: https://github.com/ssilvestri15/openfruit
+  - type: input
+    id: commit
+    attributes:
+      label: 提交 / 分支
+      placeholder: 9580790a local/ios
+    validations:
+      required: true
+  - type: input
+    id: unity
+    attributes:
+      label: Unity 版本和模块
+      placeholder: 2022.3.62f3c1，iOS Build Support，Windows IL2CPP
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从导出、IL2CPP、打包、签名还是启动开始出问题？
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: 报错 / 崩溃日志
+      description: 只贴相关部分，先删掉本机路径和敏感信息。
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 设备和安装方式
+      placeholder: iPad / iOS 版本 / LiveContainer、TrollStore、SideStore
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 检查
+      options:
+        - label: 已移除密钥、证书、IPA、游戏资源和数据库
+          required: true

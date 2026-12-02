@@ -12,6 +12,9 @@ Dependency notices are supplied alongside the corresponding code:
 - NVENC API header: copyright and MIT license in `Native/UmaVideoNative/include/nvEncodeAPI.h`.
 - Other bundled dependencies retain their source-file and package notices.
 
+- Noto Sans CJK SC Bold (`Assets/Resources/Fonts/NotoSansCJKsc-Bold.otf`): Noto CJK, SIL Open Font License 1.1, <https://github.com/notofonts/noto-cjk>.
+- `Assets/Resources/Fonts/华文仿宋.ttf`: 仓库中没有记录来源和再分发授权。文件存在不代表授予字体许可，后续再分发前需要核实权利或替换字体。
+
 ## CutIn Simplified Chinese resources
 
 `Assets/Resources/Localize/gacha-zh-CN.bytes` embeds translations and 516 name textures
