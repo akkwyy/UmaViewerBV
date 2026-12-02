@@ -3,6 +3,8 @@ using System.IO;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
+#if !((UNITY_IOS || UNITY_IPHONE) && !UNITY_EDITOR)
+
 /// <summary>
 /// Android 硬件视频编码桥：RenderTexture → MediaCodec(H.264/H.265) → MediaMuxer(MP4)。
 ///
@@ -206,3 +208,5 @@ internal sealed class LiveAndroidVideoEncoder : IDisposable
         handle = IntPtr.Zero;
     }
 }
+
+#endif

@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.Rendering;
 
+#if !((UNITY_IOS || UNITY_IPHONE) && !UNITY_EDITOR)
+
 // D3D11 textures stay on the GPU. Only timestamped compressed packets reach CPU/disk.
 internal sealed class LiveGpuVideoEncoder : IDisposable
 {
@@ -74,3 +76,5 @@ internal sealed class LiveGpuVideoEncoder : IDisposable
         if(input!=null){input.Release();UnityEngine.Object.Destroy(input);input=null;}
     }
 }
+
+#endif

@@ -30,6 +30,7 @@ The generated project is written to `Builds/iOS` and remains ignored by Git.
 - CySpring uses the arm64 iOS static library at `Assets/Plugins/iOS/libUmaSpringNative.a` and is linked through `__Internal`.
 - Live MP4 export is hidden and rejected on iOS. It still works on Windows and Android.
 - Standalone mode is recognized on iOS, but rebuilding game databases is still Windows/Android-only.
+- SQLite3MC 2.7.1 is built as an arm64 iOS static library at `Assets/Plugins/iOS/libsqlite3mc.a` and linked through `__Internal`.
 - iOS requires prebuilt `meta_umaviewer` and `master_umaviewer.mdb` in the configured standalone data path.
 - File picker, sharing, safe-area layout, and a native VideoToolbox encoder are follow-up work.
 

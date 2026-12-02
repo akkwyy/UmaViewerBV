@@ -2,13 +2,11 @@ using K4os.Compression.LZ4;
 using K4os.Compression.LZ4.Streams;
 using System;
 using System.IO;
-using System.Runtime.InteropServices;
 using UnityEngine;
 
 public static class LZ4Util
 {
-    [DllImport("libnative.dll")]
-    public static extern int LZ4_decompress_safe_ext(IntPtr src, IntPtr dst, int compressedSize, int dstCapacity);
+
 
     public static byte[] DecompressFromFile(string path)
     {
@@ -18,27 +16,19 @@ public static class LZ4Util
         return target.ToArray();
     }
 
-    public static byte[] DecompressFromBytesSafe(byte[] bytes)//WIP
+    public static byte[] DecompressFromBytesSafe(byte[] bytes)
     {
-        IntPtr data = Marshal.AllocHGlobal(bytes.Length);
-        Marshal.Copy(bytes, 0, data, bytes.Length);
+        if (bytes == null) throw new ArgumentNullException(nameof(bytes));
+        if (bytes.Length < 4) throw new ArgumentException("LZ4 payload is missing its size prefix", nameof(bytes));
 
-        int dataLength = 0;
-        dataLength = ((dataLength| bytes[3])<<8);
-        dataLength = ((dataLength| bytes[2])<<8);
-        dataLength = ((dataLength| bytes[1])<<8);
-        dataLength = (dataLength| bytes[0]);
+        int decodedLength = BitConverter.ToInt32(bytes, 0);
+        if (decodedLength <= 0) throw new ArgumentException("LZ4 payload has an invalid decoded length", nameof(bytes));
 
-        IntPtr result = Marshal.AllocHGlobal(bytes.Length+ dataLength);
+        var output = new byte[decodedLength];
+        int written = LZ4Codec.Decode(bytes, 4, bytes.Length - 4, output, 0, output.Length);
+        if (written != decodedLength)
+            throw new InvalidDataException($"LZ4 decoded {written} bytes, expected {decodedLength}");
 
-        var output = new byte[bytes.Length + dataLength];
-        var outlength = LZ4_decompress_safe_ext(data, result, bytes.Length, output.Length);
-
-        Marshal.Copy(result, output, 0,outlength);
-
-        Array.Resize(ref output, outlength);
-        Marshal.FreeHGlobal(data);
-        Marshal.FreeHGlobal(result);
         return output;
     }
 

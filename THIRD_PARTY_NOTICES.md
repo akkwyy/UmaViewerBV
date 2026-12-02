@@ -9,6 +9,7 @@ Dependency notices are supplied alongside the corresponding code:
 - RuntimeGizmo: `Assets/Scripts/Pose/RuntimeGizmo/LICENSE`.
 - uGIF: `Assets/Scripts/uGIF/LICENSE.txt`.
 - Lame for Unity: `Assets/Plugins/Lame-For-Unity/LICENSE`.
+- SQLite3 Multiple Ciphers 2.7.1 (SQLite 3.54.1): MIT license, https://github.com/utelle/SQLite3MultipleCiphers. SQLite itself is public domain.
 - NVENC API header: copyright and MIT license in `Native/UmaVideoNative/include/nvEncodeAPI.h`.
 - Other bundled dependencies retain their source-file and package notices.
 
