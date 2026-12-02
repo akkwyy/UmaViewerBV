@@ -330,7 +330,7 @@ internal sealed partial class GachaCutInPlayer : IDisposable
 
     public IEnumerator PrepareCharacterAssets(Action<int, int, string> progress = null)
     {
-        if (!Config.Instance.DownloadMissingResources && Config.Instance.WorkMode != WorkMode.Standalone)
+        if (!Config.Instance.DownloadMissingResources)
             yield break;
 
         yield return UmaViewerDownload.DownloadAssets(CollectCharacterAssets(), progress);

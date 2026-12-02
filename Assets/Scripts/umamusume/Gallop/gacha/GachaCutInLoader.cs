@@ -597,7 +597,7 @@ internal sealed class GachaCutInLoader : IDisposable
             .Where(card => !excluded.Contains(card.Character))
             .Select(card => card.Id)
             .ToList();
-        bool canDownload = Config.Instance.DownloadMissingResources || Config.Instance.WorkMode == WorkMode.Standalone;
+        bool canDownload = Config.Instance.DownloadMissingResources;
         var art = new List<(int Id, Texture2D Texture, bool Thumbnail)>(groups.Length);
         Texture2D thumbMask = null, fullMask = null;
         UmaAssetManager.LoadTracked(bundleLoads, () =>

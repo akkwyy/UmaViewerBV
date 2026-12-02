@@ -50,7 +50,9 @@ public class UmaViewerDownload : MonoBehaviour
                 const string resourceServer = "https://files.buenavista.fans:8443/umamusume/dl/";
                 MANIFEST_ROOT_URL = resourceServer + "resources/Manifest";
                 GENERIC_BASE_URL = resourceServer + "resources/Generic";
-#if UNITY_ANDROID
+#if UNITY_IOS || UNITY_IPHONE || UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
+                ASSET_BASE_URL = resourceServer + "resources/iOS/assetbundles/";
+#elif UNITY_ANDROID
                 ASSET_BASE_URL = resourceServer + "resources/Android/assetbundles/";
 #else
                 ASSET_BASE_URL = resourceServer + "resources/Windows/assetbundles/";

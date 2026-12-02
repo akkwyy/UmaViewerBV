@@ -13,6 +13,7 @@ public class ManifestDB : IDisposable
     public SqliteConnection MetaDB;
     public static string DBPath;
     public static string RootUrl = "https://umapi.buenavista.fans:8443/api/MetaC/root";
+    public static string PlatformOverride;
     public Action<string, UIMessageType> callback;
     private bool isError;
     public bool Succeeded { get; private set; }
@@ -416,14 +417,18 @@ public class ManifestDB : IDisposable
 
     public static ManifestEntry GetLocalPlatformEntry(ManifestEntry[] platformEntrys)
     {
-        string platform;
+        string platform = PlatformOverride;
+        if (string.IsNullOrEmpty(platform))
+        {
 #if UNITY_ANDROID
-        platform = "Android";
+            platform = "Android";
 #elif UNITY_IOS || UNITY_IPHONE || UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
-        platform = "IOS";
+            platform = "IOS";
 #else
-        platform = "Windows";
+            platform = "Windows";
 #endif
+        }
+
         foreach (var entry in platformEntrys)
             if (entry.tname == platform) return entry;
         throw new InvalidDataException("Manifest does not contain platform " + platform);

@@ -169,7 +169,7 @@ public class UmaViewerMain : MonoBehaviour
             });
         }
 
-        if (Config.Instance.WorkMode == WorkMode.Standalone)
+        if (Config.Instance.WorkMode == WorkMode.Standalone && Config.Instance.DownloadMissingResources)
         {
             var umaIcons = UmaCharaData.Select(item => AbList.TryGetValue($"chara/chr{item["id"]}/chr_icon_{item["id"]}", out UmaDatabaseEntry entry) ? entry : null).Where(entry => entry != null);
             var mobIcons = MobCharaData.Select(item => AbList.TryGetValue($"mob/mob_chr_icon_{item["mob_id"]}_000001_01", out UmaDatabaseEntry entry) ? entry : null).Where(entry => entry != null);

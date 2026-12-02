@@ -38,13 +38,15 @@ The generated project is written to `Builds/iOS` and remains ignored by Git.
 
 The editor script currently applies:
 
-- Bundle ID: `com.akkw.umaviewer`
+- Bundle ID: `com.yuweisha.umaviewerbv`
 - Minimum iOS: `15.0`
 - Architecture: ARM64
 - Scripting backend: IL2CPP
 - Graphics API: Metal
 - Device family: iPhone and iPad
 - Default orientation: landscape
+- `UIFileSharingEnabled = true`，允许通过 Files / Finder 访问 App 的 Documents。
+
 ## GitHub Actions
 
 `.github/workflows/build-ios.yml` 是手动触发的 macOS 工作流。默认构建 `local/ios`，先导出 Xcode 工程，再用 Xcode 构建未签名 IPA。

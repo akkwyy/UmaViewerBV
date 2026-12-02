@@ -152,6 +152,7 @@ jobs:
           unzip -t "$ipa"
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :UIFileSharingEnabled" "$app/Info.plist"
           file "$app/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
 
       - name: Upload IPA

@@ -167,7 +167,7 @@ PlayerSettings:
   applicationIdentifier:
     Android: fans.buenavista.umaviewer
     Standalone: com.UmaViewer
-    iPhone: com.akkw.umaviewer
+    iPhone: com.yuweisha.umaviewerbv
   buildNumber:
     Standalone: 0
     VisionOS: 0

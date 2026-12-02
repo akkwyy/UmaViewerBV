@@ -150,6 +150,7 @@ public partial class UmaDatabaseController
     {
         try
         {
+            EnsureMobileDatabaseFiles();
             var dbKey = Config.Instance.DBKey;
             if (Config.Instance.Region == Region.Global)
             {
@@ -239,55 +240,59 @@ public partial class UmaDatabaseController
 
     private static void EnsureMobileDatabaseFiles()
     {
-        Directory.CreateDirectory(Config.Instance.MainPath);
-        CopyBuiltinDatabaseToFile("Database/meta", Path.Combine(Config.Instance.MainPath, "meta"));
-        CopyBuiltinDatabaseToFile("Database/master.mdb", Path.Combine(Config.Instance.MainPath, "master", "master.mdb"));
-    }
-
-    private static void CopyBuiltinDatabaseToFile(string resourcePath, string targetPath)
-    {
-        var asset = UnityEngine.Resources.Load<UnityEngine.TextAsset>(resourcePath);
-        if (asset == null)
-        {
-            throw new FileNotFoundException($"Built-in database resource not found: Resources/{resourcePath}.bytes");
-        }
-
+#if UNITY_IOS || UNITY_IPHONE
         try
         {
-            var bytes = asset.bytes;
-            var target = new FileInfo(targetPath);
-            if (target.Exists && target.Length == bytes.LongLength)
-            {
-                MarkNoBackup(targetPath);
-                return;
-            }
-
-            var directory = Path.GetDirectoryName(targetPath);
-            if (!string.IsNullOrEmpty(directory))
-            {
-                Directory.CreateDirectory(directory);
-                MarkNoBackup(directory);
-            }
-
-            var tempPath = targetPath + ".tmp";
-            if (File.Exists(tempPath))
-            {
-                File.Delete(tempPath);
-            }
-
-            File.WriteAllBytes(tempPath, bytes);
-            if (File.Exists(targetPath))
-            {
-                File.Delete(targetPath);
-            }
-            File.Move(tempPath, targetPath);
-            MarkNoBackup(targetPath);
+            Directory.CreateDirectory(Config.Instance.MainPath);
+            CopyStreamingDatabaseFile("Database/meta_umaviewer", Path.Combine(Config.Instance.MainPath, "meta_umaviewer"));
+            CopyStreamingDatabaseFile("Database/master/master_umaviewer.mdb", Path.Combine(Config.Instance.MainPath, "master", "master_umaviewer.mdb"));
         }
-        finally
+        catch (Exception ex)
         {
-            UnityEngine.Resources.UnloadAsset(asset);
+            Debug.LogWarning("Built-in database seed failed: " + ex);
         }
+#endif
     }
+
+#if UNITY_IOS || UNITY_IPHONE
+    private static void CopyStreamingDatabaseFile(string relativePath, string targetPath)
+    {
+        var sourcePath = Path.Combine(UnityEngine.Application.streamingAssetsPath, relativePath.Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(sourcePath))
+        {
+            Debug.Log("Built-in database not found: " + sourcePath);
+            return;
+        }
+
+        var sourceInfo = new FileInfo(sourcePath);
+        var targetInfo = new FileInfo(targetPath);
+        if (targetInfo.Exists && targetInfo.Length == sourceInfo.Length)
+        {
+            MarkNoBackup(targetPath);
+            return;
+        }
+
+        var directory = Path.GetDirectoryName(targetPath);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+            MarkNoBackup(directory);
+        }
+
+        var tempPath = targetPath + ".copying";
+        if (File.Exists(tempPath)) File.Delete(tempPath);
+
+        using (var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 1024, FileOptions.SequentialScan))
+        using (var target = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 1024 * 1024, FileOptions.None))
+        {
+            source.CopyTo(target, 1024 * 1024);
+        }
+
+        if (File.Exists(targetPath)) File.Delete(targetPath);
+        File.Move(tempPath, targetPath);
+        MarkNoBackup(targetPath);
+    }
+#endif
 
     private static void MarkNoBackup(string path)
     {

@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Xml.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -11,7 +12,7 @@ namespace UmaViewer.EditorTools
 {
     public static class BuildIos
     {
-        public const string BundleIdentifier = "com.akkw.umaviewer";
+        public const string BundleIdentifier = "com.yuweisha.umaviewerbv";
         public const string MinimumIosVersion = "15.0";
 
         [MenuItem("UmaViewer/iOS/Export Xcode Project")]
@@ -43,6 +44,7 @@ namespace UmaViewer.EditorTools
                 throw new InvalidOperationException(
                     $"iOS export failed: {summary.result}, errors={summary.totalErrors}, output={outputDirectory}");
 
+            PatchInfoPlist(outputDirectory);
             Debug.Log($"iOS Xcode project exported to {outputDirectory}");
         }
 
@@ -77,6 +79,35 @@ namespace UmaViewer.EditorTools
             PlayerSettings.SetGraphicsAPIs(BuildTarget.iOS, new[] { GraphicsDeviceType.Metal });
 
             AssetDatabase.SaveAssets();
+        }
+
+        private static void PatchInfoPlist(string outputDirectory)
+        {
+            string plistPath = Path.Combine(outputDirectory, "Info.plist");
+            if (!File.Exists(plistPath))
+                throw new FileNotFoundException("Generated iOS Info.plist was not found.", plistPath);
+
+            var document = XDocument.Load(plistPath);
+            var rootDict = document.Root?.Element("dict");
+            if (rootDict == null)
+                throw new InvalidDataException("Generated iOS Info.plist has no root dict.");
+
+            var key = rootDict.Elements("key").FirstOrDefault(element => element.Value == "UIFileSharingEnabled");
+            if (key == null)
+            {
+                rootDict.Add(new XElement("key", "UIFileSharingEnabled"), new XElement("true"));
+            }
+            else
+            {
+                var value = key.ElementsAfterSelf().FirstOrDefault();
+                if (value == null)
+                    key.AddAfterSelf(new XElement("true"));
+                else
+                    value.ReplaceWith(new XElement("true"));
+            }
+
+            document.Save(plistPath);
+            Debug.Log("Enabled UIFileSharingEnabled in generated iOS Info.plist.");
         }
     }
 }

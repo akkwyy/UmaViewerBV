@@ -77,7 +77,7 @@ public class CameraOrbit : MonoBehaviour
         TargetCenter = Vector3.zero;
         Camera.main.fieldOfView = CameraSettings.FOV;
         Vector3 position = transform.position;
-        if (Input.GetMouseButtonDown(0) && !eventSystem.IsPointerOverGameObject())
+        if (Input.GetMouseButtonDown(0) && !IsPointerOverUi())
         {
             controlOn = true;
         }
@@ -92,12 +92,12 @@ public class CameraOrbit : MonoBehaviour
             controlOn = false;
         }
 
-        if (!eventSystem.IsPointerOverGameObject())
+        if (!IsPointerOverUi())
         {
             CameraSettings.CameraDistance.value -= Input.mouseScrollDelta.y * CameraSettings.ZoomSpeed;
         }
 
-        if ((Input.GetMouseButtonDown(2) || Input.GetKeyDown(KeyCode.LeftControl)) && !eventSystem.IsPointerOverGameObject())
+        if ((Input.GetMouseButtonDown(2) || Input.GetKeyDown(KeyCode.LeftControl)) && !IsPointerOverUi())
         {
             CameraTargetHelper.SetActive(true);
         }
@@ -132,7 +132,7 @@ public class CameraOrbit : MonoBehaviour
         Camera.main.fieldOfView = CameraSettings.FOV;
         float moveSpeed = CameraSettings.MovementSpeed;
         float rotateSpeed = CameraSettings.RotationSpeed;
-        if (Input.GetMouseButtonDown(0) && !eventSystem.IsPointerOverGameObject())
+        if (Input.GetMouseButtonDown(0) && !IsPointerOverUi())
         {
             FreeCamLeft = true;
         }
@@ -151,7 +151,7 @@ public class CameraOrbit : MonoBehaviour
         }
 
         transform.localRotation = Quaternion.Euler(lookRotation.x, lookRotation.y, CameraSettings.CameraRotation);
-        if (Input.GetMouseButtonDown(1) && !eventSystem.IsPointerOverGameObject())
+        if (Input.GetMouseButtonDown(1) && !IsPointerOverUi())
         {
             FreeCamRight = true;
         }
@@ -165,6 +165,18 @@ public class CameraOrbit : MonoBehaviour
         {
             FreeCamRight = false;
         }
+    }
+
+    private bool IsPointerOverUi()
+    {
+        var current = eventSystem != null ? eventSystem : EventSystem.current;
+        if (current == null) return false;
+
+#if UNITY_IOS || UNITY_IPHONE || UNITY_ANDROID
+        if (Input.touchCount > 0)
+            return current.IsPointerOverGameObject(Input.GetTouch(0).fingerId);
+#endif
+        return current.IsPointerOverGameObject();
     }
 #endregion
 }
