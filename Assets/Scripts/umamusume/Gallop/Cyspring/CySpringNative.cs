@@ -12,11 +12,7 @@ namespace Gallop
         private const string DLL_NAME = "UmaSpringNative";
 #endif
         // Windows uses UmaSpringNative.dll; Android ARM64 uses libUmaSpringNative.so.
-#if (UNITY_IOS || UNITY_IPHONE) && !UNITY_EDITOR
-        public static bool isNative = false;
-#else
         public static bool isNative = true;
-#endif
         private static long _successfulCalls;
         public static long SuccessfulCalls => System.Threading.Interlocked.Read(ref _successfulCalls);
 

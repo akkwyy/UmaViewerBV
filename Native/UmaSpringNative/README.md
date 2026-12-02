@@ -17,3 +17,11 @@ python Native/UmaSpringNative/build_android.py --ndk '<Unity>/Editor/Data/Playba
 ```
 
 输出为 `Assets/Plugins/Android/libs/arm64-v8a/libUmaSpringNative.so`，由 Unity 随 Android IL2CPP Player 打包。支持普通链条、裙摆与批量入口，最低 API 21。Android 使用平台数学库，保留 float32 运算顺序并关闭 FMA 收缩。
+
+iOS arm64 使用 Theos/iPhoneOS SDK：
+
+```powershell
+python Native/UmaSpringNative/build_ios.py --sdk /path/to/iPhoneOS16.5.sdk
+```
+
+输出为 `Assets/Plugins/iOS/libUmaSpringNative.a`，由 Unity 以 `__Internal` 静态链接。

@@ -27,7 +27,7 @@ The generated project is written to `Builds/iOS` and remains ignored by Git.
 
 ## Platform behavior in the first pass
 
-- CySpring native simulation is disabled on the iOS player. Desktop and Android keep using their native libraries.
+- CySpring uses the arm64 iOS static library at `Assets/Plugins/iOS/libUmaSpringNative.a` and is linked through `__Internal`.
 - Live MP4 export is hidden and rejected on iOS. It still works on Windows and Android.
 - Standalone mode is recognized on iOS, but rebuilding game databases is still Windows/Android-only.
 - iOS requires prebuilt `meta_umaviewer` and `master_umaviewer.mdb` in the configured standalone data path.
