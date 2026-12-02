@@ -8,6 +8,11 @@ on:
       - il2cppsrc
     tags:
       - "v*"
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.github/**'
+      - 'NOTICE'
 
   workflow_dispatch:
     inputs:
