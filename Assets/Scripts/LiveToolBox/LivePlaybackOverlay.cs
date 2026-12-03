@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using TMPro;
 using UnityEngine.UI;
 
 /// <summary>
@@ -14,8 +15,10 @@ public sealed class LivePlaybackOverlay : MonoBehaviour
 
     private GameObject overlay;
     private Slider progress;
-    private Text timeText;
-    private Text pauseLabel;
+    private Image pauseIcon;
+    private static Sprite pauseSprite;
+    private static Sprite playSprite;
+    private static Sprite replaySprite;
     private float lastTapTime = -10f;
     private Vector2 lastTapPosition;
     private bool updatingSlider;
@@ -43,8 +46,8 @@ public sealed class LivePlaybackOverlay : MonoBehaviour
         DetectDoubleTap();
         if (overlay != null && overlay.activeSelf)
         {
-            if (pauseLabel != null)
-                pauseLabel.text = director.IsPlaybackPaused ? "继续" : "暂停";
+            if (pauseIcon != null && pauseSprite != null && playSprite != null)
+                pauseIcon.sprite = director.IsPlaybackPaused ? playSprite : pauseSprite;
             RefreshProgress(director);
         }
     }
@@ -122,20 +125,15 @@ public sealed class LivePlaybackOverlay : MonoBehaviour
         panel.anchorMax = new Vector2(0.5f, 0f);
         panel.pivot = new Vector2(0.5f, 0f);
         panel.anchoredPosition = new Vector2(0f, 34f);
-        panel.sizeDelta = new Vector2(760f, 190f);
-        panelObject.GetComponent<Image>().color = new Color(0.025f, 0.035f, 0.025f, 0.94f);
-
-        Text title = CreateText(panel, "Title", "Live 控制", 20, TextAnchor.MiddleLeft);
-        RectTransform titleRect = title.rectTransform;
-        titleRect.anchorMin = new Vector2(0f, 1f);
-        titleRect.anchorMax = new Vector2(1f, 1f);
-        titleRect.offsetMin = new Vector2(18f, -34f);
-        titleRect.offsetMax = new Vector2(-18f, -4f);
+        panel.sizeDelta = new Vector2(760f, 120f);
+        Image panelImage = panelObject.GetComponent<Image>();
+        panelImage.color = Color.clear;
+        panelImage.raycastTarget = false;
 
         progress = SliderControl.CreateProgressBar(panel);
         RectTransform progressRect = (RectTransform)progress.transform;
-        progressRect.anchorMin = new Vector2(0f, 0.34f);
-        progressRect.anchorMax = new Vector2(1f, 0.62f);
+        progressRect.anchorMin = new Vector2(0f, 0.58f);
+        progressRect.anchorMax = new Vector2(1f, 0.94f);
         progressRect.offsetMin = new Vector2(18f, 0f);
         progressRect.offsetMax = new Vector2(-18f, 0f);
         // The native prefab's visual track is thin; make the actual pointer
@@ -147,20 +145,83 @@ public sealed class LivePlaybackOverlay : MonoBehaviour
         if (progress.handleRect != null)
             progress.handleRect.sizeDelta = new Vector2(36f, 36f);
         progress.onValueChanged.AddListener(OnProgressChanged);
+        SliderControl nativeSlider = progress.GetComponent<SliderControl>();
+        Button nativeButtonTemplate = nativeSlider != null ? nativeSlider.PauseButton : null;
+        if (nativeButtonTemplate != null)
+            nativeButtonTemplate.gameObject.SetActive(false);
 
-        timeText = CreateText(panel, "Time", "0.0s / 0.0s", 16, TextAnchor.MiddleRight);
-        RectTransform timeRect = timeText.rectTransform;
-        timeRect.anchorMin = new Vector2(0f, 0.55f);
-        timeRect.anchorMax = new Vector2(1f, 0.75f);
-        timeRect.offsetMin = new Vector2(18f, 0f);
-        timeRect.offsetMax = new Vector2(-18f, 0f);
-
-        Button pause = CreateButton(panel, "Pause", "暂停", new Vector2(55f, 16f), new Vector2(160f, 42f), TogglePause);
-        pauseLabel = pause.GetComponentInChildren<Text>();
-        CreateButton(panel, "Replay", "重播", new Vector2(300f, 16f), new Vector2(160f, 42f), Replay);
-        CreateButton(panel, "Exit", "退出", new Vector2(600f, 16f), new Vector2(120f, 42f), Exit);
+        pauseSprite = Resources.Load<Sprite>("UI/Common/utx_ico_movie_stop_00");
+        playSprite = Resources.Load<Sprite>("UI/Common/utx_ico_movie_play_00");
+        replaySprite = Resources.Load<Sprite>("UI/refresh");
+        Button pause = CreateNativeOrFallbackButton(panel, nativeButtonTemplate,
+            "Pause", "Ⅱ", pauseSprite, new Vector2(197f, 8f), new Vector2(110f, 52f), TogglePause);
+        pauseIcon = pause.transform.Find("Icon")?.GetComponent<Image>();
+        CreateNativeOrFallbackButton(panel, nativeButtonTemplate,
+            "Replay", "↻", replaySprite, new Vector2(325f, 8f), new Vector2(110f, 52f), Replay);
+        CreateNativeOrFallbackButton(panel, nativeButtonTemplate,
+            "Exit", "Esc", null, new Vector2(453f, 8f), new Vector2(110f, 52f), Exit);
 
         overlay.SetActive(false);
+    }
+
+    private static Button CreateNativeOrFallbackButton(RectTransform parent, Button template,
+        string name, string label, Sprite sprite, Vector2 position, Vector2 size, UnityEngine.Events.UnityAction action)
+    {
+        if (template == null)
+            return CreateButton(parent, name, label, position, size, action);
+
+        GameObject clone = Instantiate(template.gameObject, parent, false);
+        clone.name = name;
+        clone.SetActive(true);
+        RectTransform rect = (RectTransform)clone.transform;
+        rect.anchorMin = new Vector2(0f, 0f);
+        rect.anchorMax = new Vector2(0f, 0f);
+        rect.pivot = new Vector2(0f, 0f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+
+        Button button = clone.GetComponent<Button>();
+        button.onClick.RemoveAllListeners();
+        button.onClick.AddListener(action);
+        // Do not render the legacy TMP/LegacyRuntime glyphs; use native sprites
+        // for pause/play/replay and TMP only for the Esc text fallback.
+        Text legacy = clone.GetComponentInChildren<Text>(true);
+        if (legacy != null)
+            legacy.gameObject.SetActive(false);
+        if (sprite != null)
+        {
+            GameObject iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
+            iconGo.transform.SetParent(clone.transform, false);
+            RectTransform iconRect = (RectTransform)iconGo.transform;
+            iconRect.anchorMin = new Vector2(0.18f, 0.18f);
+            iconRect.anchorMax = new Vector2(0.82f, 0.82f);
+            iconRect.offsetMin = Vector2.zero;
+            iconRect.offsetMax = Vector2.zero;
+            Image icon = iconGo.GetComponent<Image>();
+            icon.sprite = sprite;
+            icon.preserveAspect = true;
+            icon.color = Color.white;
+            icon.raycastTarget = false;
+        }
+        else
+        {
+            GameObject iconGo = new GameObject("Icon", typeof(RectTransform), typeof(TextMeshProUGUI));
+            iconGo.transform.SetParent(clone.transform, false);
+            RectTransform iconRect = (RectTransform)iconGo.transform;
+            iconRect.anchorMin = Vector2.zero;
+            iconRect.anchorMax = Vector2.one;
+            iconRect.offsetMin = new Vector2(4f, 2f);
+            iconRect.offsetMax = new Vector2(-4f, -2f);
+            TextMeshProUGUI icon = iconGo.GetComponent<TextMeshProUGUI>();
+            icon.font = TMP_Settings.defaultFontAsset;
+            icon.text = label;
+            icon.fontSize = 24f;
+            icon.color = new Color(0.20f, 0.16f, 0.10f, 1f);
+            icon.alignment = TextAlignmentOptions.Center;
+            icon.enableWordWrapping = false;
+            icon.raycastTarget = false;
+        }
+        return button;
     }
 
     private static Text CreateText(RectTransform parent, string name, string value, int size, TextAnchor alignment)
@@ -202,6 +263,22 @@ public sealed class LivePlaybackOverlay : MonoBehaviour
         textRect.anchorMax = Vector2.one;
         textRect.offsetMin = new Vector2(4f, 2f);
         textRect.offsetMax = new Vector2(-4f, -2f);
+        text.gameObject.SetActive(false);
+        GameObject iconGo = new GameObject("Icon", typeof(RectTransform), typeof(TextMeshProUGUI));
+        iconGo.transform.SetParent(go.transform, false);
+        RectTransform iconRect = (RectTransform)iconGo.transform;
+        iconRect.anchorMin = Vector2.zero;
+        iconRect.anchorMax = Vector2.one;
+        iconRect.offsetMin = new Vector2(4f, 2f);
+        iconRect.offsetMax = new Vector2(-4f, -2f);
+        TextMeshProUGUI icon = iconGo.GetComponent<TextMeshProUGUI>();
+        icon.font = TMP_Settings.defaultFontAsset;
+        icon.text = label;
+        icon.fontSize = 28f;
+        icon.color = new Color(0.94f, 1f, 0.94f, 1f);
+        icon.alignment = TextAlignmentOptions.Center;
+        icon.enableWordWrapping = false;
+        icon.raycastTarget = false;
         return button;
     }
 
@@ -223,19 +300,19 @@ public sealed class LivePlaybackOverlay : MonoBehaviour
             return;
         updatingSlider = true;
         progress.SetValueWithoutNotify(total > 0f ? Mathf.Clamp01(director._liveCurrentTime / total) : 0f);
-        timeText.text = string.Format(System.Globalization.CultureInfo.InvariantCulture,
-            "{0:F1}s / {1:F1}s", Mathf.Clamp(director._liveCurrentTime, 0f, total), total);
         updatingSlider = false;
     }
 
     private void TogglePause()
     {
         Gallop.Live.Director director = Gallop.Live.Director.instance;
-        if (director == null || !director._isLiveSetup)
+        if (director == null || !director._isLiveSetup || director.IsOfflineRendering)
             return;
-        director.sliderControl?.TogglePause();
-        if (pauseLabel != null)
-            pauseLabel.text = director.IsPlaybackPaused ? "继续" : "暂停";
+        bool paused = !director.IsPlaybackPaused;
+        director.SetPlaybackPaused(paused);
+        if (pauseIcon != null && pauseSprite != null && playSprite != null)
+            pauseIcon.sprite = paused ? playSprite : pauseSprite;
+        AfcLog.Mark("[Playback] pause=" + paused);
     }
 
     private void Replay()
