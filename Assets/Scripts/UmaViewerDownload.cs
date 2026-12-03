@@ -163,6 +163,9 @@ public class UmaViewerDownload : MonoBehaviour
   
     public static IEnumerator DownloadAssets(List<UmaDatabaseEntry> entries, Action<int, int, string> callback = null)
     {
+        if (Config.Instance != null && !Config.Instance.DownloadMissingResources)
+            yield break;
+
         entries = entries.Where(e => !IsAssetCached(e) && !UmaMissingAssets.IsMissing(e.Url)).ToList();
         if (entries.Count == 0) yield break;
         int completed = 0;
@@ -219,6 +222,9 @@ public class UmaViewerDownload : MonoBehaviour
 
     public static async void DownloadAssets(IEnumerable<UmaDatabaseEntry> entrys)
     {
+        if (Config.Instance == null || !Config.Instance.DownloadMissingResources)
+            return;
+
         downloadTasks.Clear();
         foreach (var entry in entrys)
         {

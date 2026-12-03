@@ -2,6 +2,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -13,6 +15,8 @@ namespace UmaViewer.EditorTools
     public static class BuildIos
     {
         public const string BundleIdentifier = "com.yuweisha.umaviewerbv";
+        public const string ShortVersion = "2.1.48";
+        public const string BuildNumber = "11";
         public const string MinimumIosVersion = "15.0";
 
         [MenuItem("UmaViewer/iOS/Export Xcode Project")]
@@ -62,6 +66,8 @@ namespace UmaViewer.EditorTools
                 throw new InvalidOperationException("Could not switch the active build target to iOS.");
 
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, BundleIdentifier);
+            PlayerSettings.bundleVersion = ShortVersion;
+            PlayerSettings.iOS.buildNumber = BuildNumber;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.iOS, ScriptingImplementation.IL2CPP);
             PlayerSettings.SetArchitecture(BuildTargetGroup.iOS, 1);
 
@@ -106,7 +112,21 @@ namespace UmaViewer.EditorTools
                     value.ReplaceWith(new XElement("true"));
             }
 
-            document.Save(plistPath);
+            var settings = new XmlWriterSettings
+            {
+                Indent = true,
+                Encoding = new UTF8Encoding(false)
+            };
+            using (var writer = XmlWriter.Create(plistPath, settings))
+                document.Save(writer);
+
+            // CFPropertyList rejects the empty DTD internal subset emitted by XmlWriter.
+            string plistText = File.ReadAllText(plistPath, Encoding.UTF8);
+            plistText = plistText
+                .Replace("encoding=\"utf-8\"?>", "encoding=\"UTF-8\"?>")
+                .Replace("http://www.apple.com/DTDs/PropertyList-1.0.dtd\"[]>", "http://www.apple.com/DTDs/PropertyList-1.0.dtd\">");
+            File.WriteAllText(plistPath, plistText + Environment.NewLine, new UTF8Encoding(false));
+
             Debug.Log("Enabled UIFileSharingEnabled in generated iOS Info.plist.");
         }
     }

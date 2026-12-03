@@ -23,6 +23,7 @@ public class UmaViewerAudio
         public int[] waveIds;
         public bool enable;
         public float volume;
+        public float volumeScale = 1f;
         public float pan;
         public int cur_active_source = - 1;
         // Requested (possibly de-duplicated) label is distinct from the CRI
@@ -41,7 +42,7 @@ public class UmaViewerAudio
                 if (i + 1 == index)
                 {
                     activeSource = sourceList[i];
-                    sourceList[i].volume = volume;
+                    sourceList[i].volume = volume * volumeScale;
                     sourceList[i].panStereo = pan;
                 }
                 else
@@ -54,7 +55,13 @@ public class UmaViewerAudio
         public void SetVolume(float volume) 
         {
             this.volume = volume;
-            if (activeSource) activeSource.volume = volume;
+            if (activeSource) activeSource.volume = volume * volumeScale;
+        }
+
+        public void SetVolumeScale(float scale)
+        {
+            volumeScale = Mathf.Max(0f, scale);
+            if (activeSource) activeSource.volume = volume * volumeScale;
         }
 
         public void SetPanStereo(float pan)

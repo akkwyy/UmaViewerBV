@@ -89,7 +89,19 @@ public class UmaSceneController:MonoBehaviour
 
         SceneManager.SetActiveScene(SceneManager.GetSceneByName(sceneName));
         OnPrevSceneUnloaded?.Invoke();
-        if (isReady != null) yield return new WaitUntil(() => isReady());
+        if (isReady != null)
+        {
+            float waitStarted = Time.realtimeSinceStartup;
+            while (!isReady())
+            {
+                if (Time.realtimeSinceStartup - waitStarted > 180f)
+                {
+                    Debug.LogError($"[UmaSceneController] Timed out waiting for '{sceneName}' to become ready.");
+                    break;
+                }
+                yield return null;
+            }
+        }
 
         yield return HideLoadingScreen();
     }

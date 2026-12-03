@@ -1,4 +1,4 @@
-﻿using Gallop;
+using Gallop;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -880,7 +880,9 @@ public partial class UmaViewerUI : MonoBehaviour
             LiveTime = true;
             ModelSettings.SetEyeTrackingEnable(false);
             Builder.LoadLive(currentLive, new List<LiveCharacterSelect>(selectlist),
-                useRecommendedCloth: UseRecommendedLive);
+                useRecommendedCloth: UseRecommendedLive,
+                vocalTrackMap: _liveVocalTrackMap);
+            HideLiveVocalOverlay();
             LiveSelectPannel.SetActive(false);
         }
     }

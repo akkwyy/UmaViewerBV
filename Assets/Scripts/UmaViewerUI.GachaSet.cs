@@ -39,6 +39,7 @@ public partial class UmaViewerUI
     {
         if (gachaActive || UmaAssetManager.LoadCoroutine != null)
             return;
+        HideLiveVocalOverlay();
         LiveSelectPannel.SetActive(false);
         SelectCharacterPannel.SetActive(false);
         CurrentSeletChara = null;

@@ -1,4 +1,4 @@
-﻿using Gallop.Live.Cutt;
+using Gallop.Live.Cutt;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -1045,6 +1045,7 @@ namespace Gallop.Live
                 }
 
             liveMusic = UmaViewerAudio.ApplySound(AudioPlan.Accompaniment, -1);
+            ApplyVocalVolumeMultiplier();
         }
 
         public LiveSongAudioPlan AudioPlan { get; private set; }
@@ -1066,7 +1067,7 @@ namespace Gallop.Live
         public void PrepareMusic(int songid, List<LiveCharacterLoadData> characters)
         {
             InitializeLiveVariationSelection(songid, characters);
-            AudioPlan = LiveSongAudioPlan.Create(songid, partInfo.SingerCount, characters, OkeCallOnVariationId, IsLiveCall, _liveSettingsResources.OkeLiveVariationPattern, EnabledLiveVariationOrder, VocalCharaIds);
+            AudioPlan = LiveSongAudioPlan.Create(songid, partInfo.SingerCount, characters, OkeCallOnVariationId, IsLiveCall, _liveSettingsResources.OkeLiveVariationPattern, EnabledLiveVariationOrder, VocalCharaIds, VocalTrackMap);
         }
 
         // Native LiveLoadSettings input; 0 keeps RegisterSongCueSheet's default01.
@@ -1173,6 +1174,7 @@ namespace Gallop.Live
                 {
                     UmaViewerAudio.AlterUpdate(SongAudioTime, partInfo, liveVocal, sliderControl.is_Outed);
                 }
+                ApplyVocalVolumeMultiplier();
 
                 liveModelPhases.AlterUpdate();
                 liveModelPhases.AlterUpdatePost();
@@ -1319,6 +1321,7 @@ namespace Gallop.Live
                 return;
             if (_isLiveSetup)
             {
+                HandleVocalVolumeHotkeys();
                 _lateTimelineAppliedThisFrame = false;
                 if (!IsOfflineRendering && (Input.GetKeyDown(KeyCode.Escape) || _liveCurrentTime >= totalTime))
                 {

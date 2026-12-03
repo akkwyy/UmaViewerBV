@@ -848,7 +848,7 @@ public class UmaViewerBuilder : MonoBehaviour
         CurrentOtherContainer = prop;
     }
 
-    public void LoadLive(LiveEntry live, List<LiveCharacterSelect> characters, bool fillBaseSlots = true, int storySetId = 0, int songPartVariationId = 0, bool useRecommendedCloth = false)
+    public void LoadLive(LiveEntry live, List<LiveCharacterSelect> characters, bool fillBaseSlots = true, int storySetId = 0, int songPartVariationId = 0, bool useRecommendedCloth = false, IReadOnlyDictionary<int, int> vocalTrackMap = null)
     {
         if (!LiveAutoSelection.FillMissing(Main, live, characters, UI.CostumeIconDefault))
         {
@@ -868,6 +868,7 @@ public class UmaViewerBuilder : MonoBehaviour
         GameObject settingsCanvas = UI.LiveSelectPannel.transform.root.gameObject;
         List<UmaDatabaseEntry> preloadEntries =
             LiveResourceRegister.RegisterDownload(live, liveCharacters, requireStage);
+        AddMappedVocalTracksToPreload(preloadEntries, live.MusicId, vocalTrackMap);
 
         UmaSceneController.LoadScene(
             "LiveScene",
@@ -889,6 +890,7 @@ public class UmaViewerBuilder : MonoBehaviour
                     controller.SongPartVariationId = songPartVariationId;
                     controller.IsRecordVMD = recordVmd;
                     controller.RequireStage = requireStage;
+                    controller.SetVocalTrackMap(vocalTrackMap);
 
                     var binder = mainLive.GetComponent<CyalumeAutoBinder>() ??
                                  mainLive.AddComponent<CyalumeAutoBinder>();
@@ -988,6 +990,32 @@ public class UmaViewerBuilder : MonoBehaviour
     }
 
 
+    private static void AddMappedVocalTracksToPreload(
+        List<UmaDatabaseEntry> entries, int songId, IReadOnlyDictionary<int, int> vocalTrackMap)
+    {
+        if (entries == null || vocalTrackMap == null || vocalTrackMap.Count == 0 ||
+            Main == null || Main.AbSounds == null)
+            return;
+
+        HashSet<int> donorIds = new HashSet<int>();
+        foreach (int donorId in vocalTrackMap.Values)
+            if (donorId > 0)
+                donorIds.Add(donorId);
+
+        foreach (int donorId in donorIds)
+        {
+            string marker = $"snd_bgm_live_{songId}_chara_{donorId}_01";
+            foreach (UmaDatabaseEntry entry in Main.AbSounds)
+            {
+                if (entry == null || string.IsNullOrEmpty(entry.Name))
+                    continue;
+                if (entry.Name.IndexOf(marker, StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+                if (!entries.Contains(entry))
+                    entries.Add(entry);
+            }
+        }
+    }
     private void TransferLiveSupportObjects(GameObject settingsCanvas)
     {
         var target = SceneManager.GetSceneByName("LiveScene");
@@ -1383,13 +1411,15 @@ public class UmaViewerBuilder : MonoBehaviour
         if (UmaViewerMain.Instance.AbList.TryGetValue(value, out UmaDatabaseEntry entry))
         {
             AssetBundle assetBundle = UmaAssetManager.LoadAssetBundle(entry, true);
-            if (assetBundle.Contains($"chr_icon_{id}"))
+            if (assetBundle != null && assetBundle.Contains($"chr_icon_{id}"))
             {
                 Texture2D texture = (Texture2D)assetBundle.LoadAsset($"chr_icon_{id}");
                 Sprite sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.zero);
                 UmaAssetManager.UnloadAssetBundle(entry, false);
                 return sprite;
             }
+
+            UmaAssetManager.UnloadAssetBundle(entry, false);
         }
 
         return null;
@@ -1402,13 +1432,15 @@ public class UmaViewerBuilder : MonoBehaviour
         {
             string path = entry.FilePath;
             AssetBundle assetBundle = UmaAssetManager.LoadAssetBundle(entry, true);
-            if (assetBundle.Contains($"mob_chr_icon_{id}_000001_01"))
+            if (assetBundle != null && assetBundle.Contains($"mob_chr_icon_{id}_000001_01"))
             {
                 Texture2D texture = (Texture2D)assetBundle.LoadAsset($"mob_chr_icon_{id}_000001_01");
                 Sprite sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.zero);
                 UmaAssetManager.UnloadAssetBundle(entry, false);
                 return sprite;
             }
+
+            UmaAssetManager.UnloadAssetBundle(entry, false);
         }
 
         return null;
@@ -1417,7 +1449,29 @@ public class UmaViewerBuilder : MonoBehaviour
     public Sprite LoadSprite(UmaDatabaseEntry item)
     {
         AssetBundle assetBundle = UmaAssetManager.LoadAssetBundle(item, true);
-        Texture2D texture = (Texture2D)assetBundle.LoadAsset(assetBundle.GetAllAssetNames()[0]);
+        if (assetBundle == null)
+        {
+            Debug.LogWarning($"[UmaViewerBuilder] Skipping missing sprite asset: {item?.Name}");
+            UmaAssetManager.UnloadAssetBundle(item, false);
+            return null;
+        }
+
+        string[] assetNames = assetBundle.GetAllAssetNames();
+        if (assetNames.Length == 0)
+        {
+            Debug.LogWarning($"[UmaViewerBuilder] Sprite bundle has no assets: {item.Name}");
+            UmaAssetManager.UnloadAssetBundle(item, false);
+            return null;
+        }
+
+        Texture2D texture = assetBundle.LoadAsset<Texture2D>(assetNames[0]);
+        if (texture == null)
+        {
+            Debug.LogWarning($"[UmaViewerBuilder] Sprite texture missing in bundle: {item.Name}");
+            UmaAssetManager.UnloadAssetBundle(item, false);
+            return null;
+        }
+
         Sprite sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.zero);
         UmaAssetManager.UnloadAssetBundle(item, false);
         return sprite;
@@ -1429,13 +1483,15 @@ public class UmaViewerBuilder : MonoBehaviour
         if (UmaViewerMain.Instance.AbList.TryGetValue(value, out UmaDatabaseEntry entry))
         {
             AssetBundle assetBundle = UmaAssetManager.LoadAssetBundle(entry, true);
-            if (assetBundle.Contains($"jacket_icon_l_{musicid}"))
+            if (assetBundle != null && assetBundle.Contains($"jacket_icon_l_{musicid}"))
             {
                 Texture2D texture = (Texture2D)assetBundle.LoadAsset($"jacket_icon_l_{musicid}");
                 Sprite sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.zero);
                 UmaAssetManager.UnloadAssetBundle(entry, false);
                 return sprite;
             }
+
+            UmaAssetManager.UnloadAssetBundle(entry, false);
         }
 
         return null;

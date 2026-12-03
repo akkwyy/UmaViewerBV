@@ -72,7 +72,7 @@ namespace Gallop.Live
 
         public static LiveSongAudioPlan Create(int song, int singerCount, IList<LiveCharacterLoadData> characters,
             int requestedOke=0,bool isLiveCall=true,int okePattern=0,IList<int> variations=null,
-            int[] vocalCharaIds=null)
+            int[] vocalCharaIds=null, IReadOnlyDictionary<int, int> vocalTrackMap=null)
         {
             var main = UmaViewerMain.Instance;
             var eligible = new HashSet<int>(UmaDatabaseController.Instance.ReadSongEligibleCharacters(song));
@@ -122,8 +122,15 @@ namespace Gallop.Live
                 int character = characters[i].CharaEntry.Id;
                 bool characterPermitted = eligible.Contains(character);
 
-                // 用户在这个槽位显式选了歌手就用它，否则回落到自动挑选。
+                // 角色音轨映射优先于旧的分槽位选择。映射按角色 ID 保存，
+                // 因而同一角色的多个声部、不同换装都会共用同一条替代音轨。
+                bool mappedTrack = false;
                 int requested = (vocalCharaIds != null && i < vocalCharaIds.Length) ? vocalCharaIds[i] : -1;
+                if (vocalTrackMap != null && vocalTrackMap.TryGetValue(character, out int mappedCharaId) && mappedCharaId > 0)
+                {
+                    requested = mappedCharaId;
+                    mappedTrack = true;
+                }
                 int voice = requested > 0 ? requested : SelectVoice(character, 0, order, excluded, isPlayable);
                 if (voice > 0) excluded.Add(voice);
                 var entry = voice > 0 && voiceEntries.TryGetValue(voice, out var voiceEntry) ? voiceEntry : null;
@@ -134,7 +141,8 @@ namespace Gallop.Live
                     voice = 0;
                     entry = null;
                 }
-                string reason = requested > 0 ? "user-selected"
+                string reason = mappedTrack ? "character-voice-map"
+                    : requested > 0 ? "user-selected"
                     : voice == character ? "character-permitted-by-master"
                     : voice > 0 ? (characterPermitted ? "file-missing-substitute"
                         : "game-priority-first-eligible-shuffled-nonexcluded")

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using UnityEngine;
 using Object = UnityEngine.Object;
 
 public class UmaDatabaseEntry
@@ -80,16 +81,22 @@ public class UmaDatabaseEntry
 
     public T Get<T>(bool withDependencies = true)
     {
-        Object[] loaded = UmaAssetManager.LoadAssetBundle(this, isRecursive: withDependencies).LoadAllAssets();
+        AssetBundle bundle = UmaAssetManager.LoadAssetBundle(this, isRecursive: withDependencies);
+        if (bundle == null) return default;
+
+        Object[] loaded = bundle.LoadAllAssets();
         Object asset = loaded.FirstOrDefault(a => a.GetType() == typeof(T));
-        return (T)System.Convert.ChangeType(asset, typeof(T));
+        return asset == null ? default : (T)System.Convert.ChangeType(asset, typeof(T));
     }
 
     public IEnumerable<T> GetAll<T>(bool withDependencies = true)
     {
-        Object[] loaded = UmaAssetManager.LoadAssetBundle(this, isRecursive: withDependencies).LoadAllAssets();
-        IEnumerable<Object> assets = loaded.Where(a => a.GetType() == typeof(T));
-        return assets.Select(asset => (T)System.Convert.ChangeType(asset, typeof(T)));
+        AssetBundle bundle = UmaAssetManager.LoadAssetBundle(this, isRecursive: withDependencies);
+        if (bundle == null) return Enumerable.Empty<T>();
+
+        return bundle.LoadAllAssets()
+            .Where(a => a.GetType() == typeof(T))
+            .Select(asset => (T)System.Convert.ChangeType(asset, typeof(T)));
     }
 
     //TODO Make it async

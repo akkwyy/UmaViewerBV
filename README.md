@@ -30,6 +30,8 @@ iOS 移植保持上游 Windows/Android 功能不变，并在独立分支中补�
 
 构建细节见 [iOS port 文档](docs/IOS_PORT.md)。该分支目前是实验性移植，尚未宣称达到上游桌面版的完整兼容度。
 
+Windows 原生打包流程见 [Windows 构建 iOS IPA](docs/WINDOWS_IOS_BUILD.md)。该流程需要本机单独准备 patched OpenFruit、LLVM、iPhoneOS SDK 和 IL2CPP 兼容产物，仓库不附带这些工具。
+
 ## 使用入口
 
 在 Settings → Other 中选择数据目录和工作模式。Default 使用游戏的 `meta`、`master/master.mdb` 与 `dat`；Standalone 可以复用已有数据库，也可以构建 `meta_umaviewer` 和 `master/master_umaviewer.mdb`，按需下载资源。

@@ -52,3 +52,5 @@ The editor script currently applies:
 `.github/workflows/build-ios.yml` 是手动触发的 macOS 工作流。默认构建 `local/ios`，先导出 Xcode 工程，再用 Xcode 构建未签名 IPA。
 
 运行前需要在仓库 Secrets 中配置 `UNITY_LICENSE` 或 `UNITY_SERIAL`，以及 `UNITY_EMAIL`、`UNITY_PASSWORD`。CI 只上传 artifact，不发布 Release。
+
+Windows 原生 OpenFruit 打包流程见 [Windows 构建 iOS IPA](WINDOWS_IOS_BUILD.md)。

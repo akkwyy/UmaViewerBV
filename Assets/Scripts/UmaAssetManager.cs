@@ -84,57 +84,70 @@ public class UmaAssetManager : MonoBehaviour
     private IEnumerator PreLoadAsset(List<UmaDatabaseEntry> entries, Action onDone)
     {
         List<UmaDatabaseEntry> roots = DeduplicateEntries(entries);
-        // ExpandUniqueEntries 銇儉銈︺兂銉兗銉夊璞°伄瑷堢畻銇伄銇夸娇銇嗐€?
         List<UmaDatabaseEntry> downloadEntries = ExpandUniqueEntries(roots);
-        if (Config.Instance.WorkMode == WorkMode.Standalone)
-        {
-            yield return UmaViewerDownload.DownloadAssets(downloadEntries, UmaSceneController.instance.LoadingProgressChange);
-        }
+        int total = 0;
+        bool completed = false;
 
-        // 姣忎釜鏍硅姹備繚鐣欒嚜宸辩殑渚濊禆寮曠敤锛涘叡浜緷璧栦細鍍忓畼鏂逛竴鏍峰鍔犲娆?refCount銆?
-        List<LoadItem> loadItems = new List<LoadItem>();
-        // A request is counted again if another root expands to the same bundle.
-        for (int i = 0; i < roots.Count; i++)
+        try
         {
-            UmaDatabaseEntry root = roots[i];
-            List<UmaDatabaseEntry> requests = SearchAB(UmaViewerMain.Instance, root);
-            int added = 0;
-            for (int j = 0; j < requests.Count; j++)
+            if (Config.Instance.WorkMode == WorkMode.Standalone && Config.Instance.DownloadMissingResources)
             {
-                UmaDatabaseEntry request = requests[j];
-                if (request == null)
-                    continue;
-                loadItems.Add(new LoadItem(request, false));
-                added++;
+                yield return UmaViewerDownload.DownloadAssets(downloadEntries, UmaSceneController.instance.LoadingProgressChange);
+            }
+
+            List<LoadItem> loadItems = new List<LoadItem>();
+            for (int i = 0; i < roots.Count; i++)
+            {
+                UmaDatabaseEntry root = roots[i];
+                List<UmaDatabaseEntry> requests = SearchAB(UmaViewerMain.Instance, root);
+                for (int j = 0; j < requests.Count; j++)
+                {
+                    UmaDatabaseEntry request = requests[j];
+                    if (request != null)
+                        loadItems.Add(new LoadItem(request, false));
+                }
+            }
+
+            total = loadItems.Count;
+            OnLoadProgressChange?.Invoke(0, total, "Loading");
+            yield return null;
+
+            int completedItems = 0;
+            var loadSlice = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < loadItems.Count; i++)
+            {
+                LoadItem item = loadItems[i];
+                AcquireOne(item.Entry, item.NeverUnload);
+                completedItems++;
+
+                if (loadSlice.Elapsed.TotalMilliseconds >= LoadFrameBudgetMilliseconds && completedItems < loadItems.Count)
+                {
+                    OnLoadProgressChange?.Invoke(completedItems, total, "Loading");
+                    yield return null;
+                    loadSlice.Restart();
+                }
+            }
+
+            completed = true;
+        }
+        finally
+        {
+            OnLoadProgressChange?.Invoke(-1, total, null);
+            LoadCoroutine = null;
+
+            if (!completed)
+                Debug.LogError("[UmaAssetManager] Preload aborted; preserving the loading callback so callers cannot hang.");
+
+            try
+            {
+                onDone?.Invoke();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
             }
         }
-
-        int completed = 0;
-        OnLoadProgressChange?.Invoke(0, loadItems.Count, "Loading");
-        // Ensure StartCoroutine has published LoadCoroutine even when the
-        // entire request is already cached and completes in one time slice.
-        yield return null;
-        var loadSlice = System.Diagnostics.Stopwatch.StartNew();
-        for (int i = 0; i < loadItems.Count; i++)
-        {
-            LoadItem item = loadItems[i];
-            AcquireOne(item.Entry, item.NeverUnload);
-            completed++;
-            // Cache hits still acquire their original references, but do not
-            // each consume a fraction of a frame. Yield on real loading cost.
-            if (loadSlice.Elapsed.TotalMilliseconds >= LoadFrameBudgetMilliseconds && completed < loadItems.Count)
-            {
-                OnLoadProgressChange?.Invoke(completed, loadItems.Count, "Loading");
-                yield return null;
-                loadSlice.Restart();
-            }
-        }
-
-        OnLoadProgressChange?.Invoke(-1, loadItems.Count, null);
-        LoadCoroutine = null;
-        onDone?.Invoke();
     }
-
     private static List<UmaDatabaseEntry> capturedLoads;
 
     internal static void LoadTracked(List<UmaDatabaseEntry> loads, Action action)
@@ -217,8 +230,7 @@ public class UmaAssetManager : MonoBehaviour
         string filePath = entry.FilePath;
         if (!File.Exists(filePath))
         {
-            Debug.LogError($"{entry.Name} - {filePath} does not exist");
-            UmaViewerUI.Instance?.ShowMessage($"{entry.Name} - {filePath} does not exist", UIMessageType.Error);
+            Debug.LogWarning($"[UmaAssetManager] Skipping missing resource: {entry.Name} ({filePath})");
             return false;
         }
 
