@@ -869,6 +869,8 @@ public class UmaViewerBuilder : MonoBehaviour
         List<UmaDatabaseEntry> preloadEntries =
             LiveResourceRegister.RegisterDownload(live, liveCharacters, requireStage);
         AddMappedVocalTracksToPreload(preloadEntries, live.MusicId, vocalTrackMap);
+        AfcLog.Mark("[Live] request song=" + live.MusicId + " cast=" + liveCharacters.Count +
+            " preloadRoots=" + preloadEntries.Count + " stage=" + requireStage);
 
         UmaSceneController.LoadScene(
             "LiveScene",
@@ -877,6 +879,8 @@ public class UmaViewerBuilder : MonoBehaviour
             {
                 // Old stage/model OnDestroy must finish before new resources,
                 // cameras, physics or timeline consumers are initialized.
+                AfcLog.Mark("[Live] scene ready; cancelling stale preloads");
+                UmaAssetManager.CancelPendingPreloads();
                 ResetForLiveEntry();
                 UmaAssetManager.UnloadAllBundle();
                 UmaAssetManager.PreLoadAndRun(preloadEntries, delegate
@@ -981,9 +985,11 @@ public class UmaViewerBuilder : MonoBehaviour
                     }
                     director.PrepareMusic(live.MusicId, liveCharacters);
                     effectEntries.AddRange(director.AudioPlan.Entries.Where(x => !effectEntries.Contains(x)));
+                    AfcLog.Mark("[Live] effect preload roots=" + effectEntries.Count + " cast=" + liveCharacters.Count);
                     UmaAssetManager.PreLoadAndRun(effectEntries, delegate
                     {
-                        StartCoroutine(FinishLiveSetupAfterFlareCollisions(director,liveCharacters,liveMode,effectEntries,()=>liveReady=true));
+                        AfcLog.Mark("[Live] effect preload complete; finishing setup");
+                        StartCoroutine(FinishLiveSetupAfterFlareCollisions(director,liveCharacters,liveMode,effectEntries,preloadEntries,()=>liveReady=true));
                     });
                 });
             }, () => liveReady);
@@ -1070,12 +1076,13 @@ public class UmaViewerBuilder : MonoBehaviour
             globals.ApplyDefaultsForLive();
     }
 
-    private IEnumerator FinishLiveSetupAfterFlareCollisions(Director director, List<LiveCharacterLoadData> characters, int mode, List<UmaDatabaseEntry> effectEntries, Action onReady)
+    private IEnumerator FinishLiveSetupAfterFlareCollisions(Director director, List<LiveCharacterLoadData> characters, int mode, List<UmaDatabaseEntry> effectEntries, List<UmaDatabaseEntry> preloadEntries, Action onReady)
     {
         try
         {
             if (director == null)
                 yield break;
+            AfcLog.Mark("[Live] finish setup begin");
             // MergeModel destroys duplicate source bones at the end of the
             // frame. Bind original flare colliders to the surviving hierarchy
             // before timeline setup/play can submit its first model frame.
@@ -1090,6 +1097,7 @@ public class UmaViewerBuilder : MonoBehaviour
             director.Play();
             LiveVideoExporter.AttachPending(director);
             onReady();
+            AfcLog.Mark("[Live] finish setup ready");
         }
         finally
         {
@@ -1097,6 +1105,11 @@ public class UmaViewerBuilder : MonoBehaviour
             // the deferred installation and release this preload only once.
             foreach (var entry in effectEntries)
                 UmaAssetManager.UnloadAssetBundle(entry, false);
+            // The first preload pass was only a download/warmup guard. Models,
+            // timeline objects and effects now own their own references.
+            foreach (var entry in preloadEntries)
+                UmaAssetManager.UnloadAssetBundle(entry, false);
+            AfcLog.Mark("[Live] preload references released bundles=" + UmaAssetManager.LoadedBundleCount);
         }
     }
 

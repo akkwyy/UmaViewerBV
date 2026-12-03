@@ -16,7 +16,7 @@ namespace UmaViewer.EditorTools
     {
         public const string BundleIdentifier = "com.yuweisha.umaviewerbv";
         public const string ShortVersion = "2.1.48";
-        public const string BuildNumber = "11";
+        public const string BuildNumber = "17";
         public const string MinimumIosVersion = "15.0";
 
         [MenuItem("UmaViewer/iOS/Export Xcode Project")]

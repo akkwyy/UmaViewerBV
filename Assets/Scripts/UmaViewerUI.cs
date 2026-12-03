@@ -873,6 +873,23 @@ public partial class UmaViewerUI : MonoBehaviour
     public void PlayLive()
     {
         if (currentLive == null) return;
+
+        // Detect the final cast only when the user actually presses Play.
+        // If a character has no matching vocal track, show the selection
+        // layer and defer the live load until the user confirms it.
+        if (EnsureVocalSelectionBeforePlay(currentLive))
+        {
+            _resumePlayAfterVocalConfirm = true;
+            return;
+        }
+
+        StartLivePlay();
+    }
+
+    private void StartLivePlay()
+    {
+        if (currentLive == null) return;
+        _resumePlayAfterVocalConfirm = false;
         PoseManager.SetPoseMode(false);
         var selectlist = LiveSelectList.content.GetComponentsInChildren<LiveCharacterSelect>();
         if (selectlist != null)
@@ -950,7 +967,9 @@ public partial class UmaViewerUI : MonoBehaviour
         ShowFixedLiveSelections(entry, selections, keepSelections);
 
         EnsureLiveSlotActions();
-        EnsureLiveVocalPanel(entry);
+        // The track selector is opened from PlayLive after the final cast is
+        // resolved, not merely when the native character panel is opened.
+        HideLiveVocalOverlay();
     }
 
     //==========================================================================

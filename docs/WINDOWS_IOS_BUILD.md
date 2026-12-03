@@ -219,7 +219,11 @@ AppIcon76x76@2x~ipad.png
 - `UnityFramework` 的 `NSPrincipalClass`
 - 图标文件和权限
 
-## 6. 不要提交的内容
+## 6. 运行时日志
+
+应用启动后会把运行日志写入 `Application.persistentDataPath/Logs`。iOS 上该目录位于 App 的 `Documents/Logs`，可通过 AFC/Files 读取。日志包含启动信息、Warning/Error、预载队列、Live 阶段和每 5 秒一次的内存/帧率心跳。
+
+## 7. 不要提交的内容
 
 以下内容只属于本机构建环境：
 

@@ -1100,6 +1100,64 @@ namespace Gallop.Live
 
         // Existing decoded stems are the host audio boundary; original CRI cue,
         // fade/callback handling and SongPart installation require their own port.
+
+        public void RestartPlayback()
+        {
+            if (!_isLiveSetup || IsOfflineRendering)
+                return;
+            SetPlaybackPaused(false);
+            if (sliderControl != null)
+            {
+                sliderControl.SetPaused(false);
+                sliderControl.is_Touched = false;
+                sliderControl.is_Outed = false;
+            }
+            if (liveMusic != null)
+            {
+                UmaViewerAudio.Stop(liveMusic);
+                foreach (var vocal in liveVocal)
+                    if (vocal != null) UmaViewerAudio.Stop(vocal);
+            }
+            _liveCurrentTime = 0f;
+            SetPlaybackClockTime(_liveCurrentTime);
+            OnTimelineUpdate(_liveCurrentTime);
+            StartMainSongAudio(LiveStartControl.MainSongRequest(partInfo, LiveStartControl.StartTimeFromFrame(0), null));
+            _liveTimeController?.StartCalcElapsedTime();
+            _syncTime = true;
+            AfcLog.Mark("[Playback] restart song=" + (live == null ? 0 : live.MusicId));
+        }
+
+        public void SeekPlayback(float time)
+        {
+            if (!_isLiveSetup || IsOfflineRendering)
+                return;
+            _liveCurrentTime = Mathf.Clamp(time, 0f, Mathf.Max(0f, totalTime - 0.001f));
+            SetPlaybackClockTime(_liveCurrentTime);
+            SetPlaybackPaused(false);
+            if (sliderControl != null)
+            {
+                sliderControl.SetPaused(false);
+                sliderControl.is_Touched = false;
+                sliderControl.is_Outed = false;
+            }
+            if (liveMusic != null)
+            {
+                UmaViewerAudio.Stop(liveMusic);
+                foreach (var vocal in liveVocal)
+                    if (vocal != null) UmaViewerAudio.Stop(vocal);
+            }
+            StartMainSongAudio(LiveStartControl.MainSongRequest(partInfo, _liveCurrentTime, null));
+            _syncTime = true;
+            OnTimelineUpdate(_liveCurrentTime);
+            AfcLog.Mark("[Playback] seek=" + _liveCurrentTime.ToString("F2", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        public void RequestExitLive()
+        {
+            if (!IsOfflineRendering)
+                ExitLive();
+        }
+
         internal void StartMainSongAudio(LiveSongStartRequest request)
         {
             if (request.Loop || request.FadeInTime != 0f || request.SongVolumeRate != 1f || request.CueName != null || request.StopType != 0 || request.OnComplete != null)

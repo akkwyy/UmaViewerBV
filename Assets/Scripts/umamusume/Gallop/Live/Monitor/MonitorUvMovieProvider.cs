@@ -956,6 +956,10 @@ namespace Gallop.Live
                     Debug.LogWarning($"[MonitorUvMovieProvider] Failed to load livesettings from AssetBundle: musicId={musicId}, error={ex.Message}");
                 return null;
             }
+            finally
+            {
+                UmaAssetManager.UnloadAssetBundle(asset, false);
+            }
         }
 
         private string ResolveLiveSettingsCsvPath(int musicId)

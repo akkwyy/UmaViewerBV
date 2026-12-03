@@ -15,22 +15,31 @@ public class UmaContainerProp : UmaContainer
             return false;
         }
 
-        // A bundle can contain several prefabs. Prefer the one matching its metadata entry,
-        // then use the first prefab so newer prop naming conventions remain previewable.
-        GameObject[] prefabs = bundle.LoadAllAssets<GameObject>();
-        string expectedName = System.IO.Path.GetFileName(entry.Name);
-        GameObject go = prefabs.FirstOrDefault(prefab => prefab.name == expectedName)
-            ?? prefabs.FirstOrDefault();
-
-        if (go == null)
+        try
         {
-            Debug.LogError($"[UmaContainerProp] No GameObject prefab found in prop bundle: {entry.Name}");
-            UmaViewerUI.Instance?.ShowMessage($"Cannot preview '{expectedName}': no prefab was found.", UIMessageType.Error);
-            return false;
-        }
+            // A bundle can contain several prefabs. Prefer the one matching its metadata entry,
+            // then use the first prefab so newer prop naming conventions remain previewable.
+            GameObject[] prefabs = bundle.LoadAllAssets<GameObject>();
+            string expectedName = System.IO.Path.GetFileName(entry.Name);
+            GameObject go = prefabs.FirstOrDefault(prefab => prefab.name == expectedName)
+                ?? prefabs.FirstOrDefault();
 
-        Instantiate(go, SetParent ? SetParent : transform);
-        return true;
+            if (go == null)
+            {
+                Debug.LogError($"[UmaContainerProp] No GameObject prefab found in prop bundle: {entry.Name}");
+                UmaViewerUI.Instance?.ShowMessage($"Cannot preview '{expectedName}': no prefab was found.", UIMessageType.Error);
+                return false;
+            }
+
+            Instantiate(go, SetParent ? SetParent : transform);
+            return true;
+        }
+        finally
+        {
+            // The instantiated object owns its loaded assets; do not keep the
+            // encrypted bundle's file stream open after preview creation.
+            UmaAssetManager.UnloadAssetBundle(entry, false);
+        }
 
         
         /*foreach (Renderer r in prop.GetComponentsInChildren<Renderer>())

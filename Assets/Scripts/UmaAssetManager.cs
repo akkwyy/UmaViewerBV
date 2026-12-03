@@ -30,6 +30,16 @@ public class UmaAssetManager : MonoBehaviour
         }
     }
 
+    private sealed class PendingPreLoad
+    {
+        public List<UmaDatabaseEntry> Entries;
+        public Action OnDone;
+    }
+
+    private static readonly Queue<PendingPreLoad> PendingPreLoads = new Queue<PendingPreLoad>();
+    public static int PendingPreloadCount => PendingPreLoads.Count;
+    public static int LoadedBundleCount => instance == null ? 0 : instance.LoadedBundles.Count;
+
     public static UmaAssetManager instance;
     private readonly Dictionary<string, AssetBundle> LoadedBundles = new Dictionary<string, AssetBundle>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AssetBundle> NeverUnload = new Dictionary<string, AssetBundle>(StringComparer.OrdinalIgnoreCase);
@@ -76,9 +86,30 @@ public class UmaAssetManager : MonoBehaviour
             return;
         }
 
-        if (LoadCoroutine != null)
+        PendingPreLoads.Enqueue(new PendingPreLoad { Entries = entries, OnDone = onDone });
+        AfcLog.Mark("[Preload] queued roots=" + (entries == null ? 0 : entries.Count) +
+            " pending=" + PendingPreLoads.Count);
+        StartNextPreload();
+    }
+
+    private static void StartNextPreload()
+    {
+        if (instance == null || LoadCoroutine != null || PendingPreLoads.Count == 0)
             return;
-        LoadCoroutine = instance.StartCoroutine(instance.PreLoadAsset(entries, onDone));
+        PendingPreLoad request = PendingPreLoads.Dequeue();
+        LoadCoroutine = instance.StartCoroutine(instance.PreLoadAsset(request.Entries, request.OnDone));
+    }
+
+    public static void CancelPendingPreloads()
+    {
+        PendingPreLoads.Clear();
+        if (instance != null && LoadCoroutine != null)
+        {
+            try { instance.StopCoroutine(LoadCoroutine); } catch { }
+            LoadCoroutine = null;
+            OnLoadProgressChange?.Invoke(-1, 0, null);
+            AfcLog.Mark("[Preload] cancelled active request for live transition");
+        }
     }
 
     private IEnumerator PreLoadAsset(List<UmaDatabaseEntry> entries, Action onDone)
@@ -87,6 +118,7 @@ public class UmaAssetManager : MonoBehaviour
         List<UmaDatabaseEntry> downloadEntries = ExpandUniqueEntries(roots);
         int total = 0;
         bool completed = false;
+        AfcLog.Mark("[Preload] start roots=" + roots.Count + " expanded=" + downloadEntries.Count);
 
         try
         {
@@ -134,6 +166,8 @@ public class UmaAssetManager : MonoBehaviour
         {
             OnLoadProgressChange?.Invoke(-1, total, null);
             LoadCoroutine = null;
+            AfcLog.Mark("[Preload] finish completed=" + completed + " total=" + total +
+                " bundles=" + LoadedBundleCount + " pending=" + PendingPreLoads.Count);
 
             if (!completed)
                 Debug.LogError("[UmaAssetManager] Preload aborted; preserving the loading callback so callers cannot hang.");
@@ -145,6 +179,10 @@ public class UmaAssetManager : MonoBehaviour
             catch (Exception exception)
             {
                 Debug.LogException(exception);
+            }
+            finally
+            {
+                StartNextPreload();
             }
         }
     }
@@ -169,6 +207,14 @@ public class UmaAssetManager : MonoBehaviour
         for (int i = loads.Count - 1; i >= 0; i--)
             Dereference(loads[i].Name, false, false);
         loads.Clear();
+    }
+
+    // Compatibility overload for legacy callers: the old API exposed the
+    // second argument as "isRecursive". Keep that meaning so icons and
+    // preview assets are not accidentally marked NeverUnload.
+    public static AssetBundle LoadAssetBundle(UmaDatabaseEntry entry, bool isRecursive)
+    {
+        return LoadAssetBundle(entry, false, isRecursive);
     }
 
     public static AssetBundle LoadAssetBundle(UmaDatabaseEntry entry, bool neverUnload = false, bool isRecursive = true)
@@ -454,6 +500,7 @@ public class UmaAssetManager : MonoBehaviour
             LoadCoroutine = null;
         }
 
+        PendingPreLoads.Clear();
         instance.ReleaseAllInternal(false, true, true);
         // 娓呯悊鐢辨棫瀹炵幇閬楃暀銆佺瓑寰呯粓缁撳櫒鍏抽棴鐨?FileStream銆?
         GC.Collect();

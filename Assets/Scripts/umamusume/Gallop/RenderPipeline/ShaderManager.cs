@@ -796,7 +796,7 @@ namespace Gallop
                 return;
             }
 
-            AssetBundle bundle = UmaAssetManager.LoadAssetBundle(shaderEntry, true);
+            AssetBundle bundle = UmaAssetManager.LoadAssetBundle(shaderEntry, neverUnload: true, isRecursive: true);
             if (bundle != null)
             {
                 _loggedBundleNotReady = false;

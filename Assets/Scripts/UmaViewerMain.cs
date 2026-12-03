@@ -305,7 +305,7 @@ public class UmaViewerMain : MonoBehaviour
         loadingUI.LoadingProgressChange(-1, -1);
 
         //Load Shader First
-        var shaders = UmaAssetManager.LoadAssetBundle(AbList["shader"], true);
+        var shaders = UmaAssetManager.LoadAssetBundle(AbList["shader"], neverUnload: true, isRecursive: true);
         Builder.ShaderList = new List<Shader>(shaders.LoadAllAssets<Shader>()); 
         Gallop.ShaderManager.InitManager();
         Gallop.ShaderManager.WarmupDofBloomShader();

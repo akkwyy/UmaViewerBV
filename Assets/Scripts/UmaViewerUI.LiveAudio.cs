@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
@@ -14,10 +15,11 @@ using UnityEngine.UI;
 /// </summary>
 public partial class UmaViewerUI
 {
-    private const int VocalTrackColumns = 4;
-    private const float VocalTrackButtonWidth = 164f;
-    private const float VocalTrackButtonHeight = 40f;
-    private const float VocalTrackCellHeight = 46f;
+    private const int VocalTrackColumns = 6;
+    private const float VocalTrackButtonWidth = 166f;
+    private const float VocalTrackButtonHeight = 46f;
+    private const float VocalTrackCellHeight = 52f;
+    private static Sprite _roundedSprite;
     private const float VocalVolumeStep = 0.05f;
 
     [Header("Live 选择面板 · 槽位快捷操作栏")]
@@ -35,6 +37,10 @@ public partial class UmaViewerUI
     private readonly Dictionary<int, Dictionary<int, TextMeshProUGUI>> _vocalTrackLabels =
         new Dictionary<int, Dictionary<int, TextMeshProUGUI>>();
     private int _vocalSingerSongId = -1;
+    private int _vocalSingerCountSongId = -1;
+    private int _vocalSingerCount;
+    private string _vocalTrackUiSignature = string.Empty;
+    private bool _resumePlayAfterVocalConfirm;
 
     private RectTransform GetOrCreateLiveAudioBar()
     {
@@ -78,48 +84,69 @@ public partial class UmaViewerUI
         if (parent == null)
             return null;
 
-        GameObject go = new GameObject("LiveVocalOverlay", typeof(RectTransform), typeof(Image));
+        // Full-screen transparent root for input blocking. The visible panel is
+        // a centered child using the iPad 10th-generation display aspect ratio.
+        GameObject go = new GameObject("LiveVocalOverlay", typeof(RectTransform), typeof(Image), typeof(Canvas), typeof(GraphicRaycaster));
         go.transform.SetParent(parent, false);
         go.transform.SetAsLastSibling();
         go.layer = LiveSelectPannel.layer;
+        Canvas rootCanvas = go.GetComponent<Canvas>();
+        rootCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        rootCanvas.overrideSorting = true;
+        rootCanvas.sortingOrder = 31000;
 
         RectTransform rect = (RectTransform)go.transform;
-        rect.anchorMin = new Vector2(0f, 1f);
-        rect.anchorMax = new Vector2(1f, 1f);
-        rect.pivot = new Vector2(0.5f, 1f);
-        rect.offsetMin = new Vector2(18f, -336f);
-        rect.offsetMax = new Vector2(-18f, -16f);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+        Image scrim = go.GetComponent<Image>();
+        scrim.color = new Color(0f, 0f, 0f, 0.18f);
+        scrim.raycastTarget = true;
 
-        Image background = go.GetComponent<Image>();
-        background.color = new Color(0f, 0f, 0f, 0.78f);
-        background.raycastTarget = true;
+        GameObject panelGo = new GameObject("VocalSelectionPanel", typeof(RectTransform), typeof(Image), typeof(AspectRatioFitter));
+        panelGo.transform.SetParent(go.transform, false);
+        panelGo.layer = go.layer;
+        RectTransform panel = (RectTransform)panelGo.transform;
+        panel.anchorMin = new Vector2(0.5f, 0.5f);
+        panel.anchorMax = new Vector2(0.5f, 0.5f);
+        panel.pivot = new Vector2(0.5f, 0.5f);
+        panel.anchoredPosition = Vector2.zero;
+        // Six 166px buttons + five 8px gaps + a small outer margin.
+        panel.sizeDelta = new Vector2(1100f, 0f);
+        Image panelImage = panelGo.GetComponent<Image>();
+        panelImage.color = new Color(0.16f, 0.23f, 0.17f, 0.80f);
+        ApplyRounded(panelImage);
+        AspectRatioFitter aspect = panelGo.GetComponent<AspectRatioFitter>();
+        aspect.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight;
+        aspect.aspectRatio = 2360f / 1640f;
 
         GameObject promptGo = new GameObject("Prompt", typeof(RectTransform), typeof(TextMeshProUGUI));
-        promptGo.transform.SetParent(go.transform, false);
+        promptGo.transform.SetParent(panel, false);
         promptGo.layer = go.layer;
         RectTransform promptRect = (RectTransform)promptGo.transform;
         promptRect.anchorMin = new Vector2(0f, 1f);
         promptRect.anchorMax = new Vector2(1f, 1f);
         promptRect.pivot = new Vector2(0.5f, 1f);
-        promptRect.offsetMin = new Vector2(18f, -42f);
-        promptRect.offsetMax = new Vector2(-18f, -8f);
+        promptRect.offsetMin = new Vector2(24f, -52f);
+        promptRect.offsetMax = new Vector2(-24f, -10f);
 
         _vocalTrackPrompt = promptGo.GetComponent<TextMeshProUGUI>();
         _vocalTrackPrompt.font = TMP_Settings.defaultFontAsset;
-        _vocalTrackPrompt.fontSize = 20f;
+        _vocalTrackPrompt.fontSize = 24f;
         _vocalTrackPrompt.color = new Color(0.82f, 1f, 0.82f, 1f);
-        _vocalTrackPrompt.alignment = TextAlignmentOptions.MidlineLeft;
+        _vocalTrackPrompt.alignment = TextAlignmentOptions.Center;
         _vocalTrackPrompt.enableWordWrapping = false;
         _vocalTrackPrompt.raycastTarget = false;
 
         GameObject scrollGo = new GameObject("ScrollArea", typeof(RectTransform), typeof(ScrollRect));
-        scrollGo.transform.SetParent(go.transform, false);
+        scrollGo.transform.SetParent(panel, false);
         scrollGo.layer = go.layer;
         RectTransform scrollRect = (RectTransform)scrollGo.transform;
         scrollRect.anchorMin = Vector2.zero;
         scrollRect.anchorMax = Vector2.one;
-        scrollRect.offsetMin = new Vector2(12f, 66f);
-        scrollRect.offsetMax = new Vector2(-12f, -46f);
+        scrollRect.offsetMin = new Vector2(18f, 76f);
+        scrollRect.offsetMax = new Vector2(-18f, -56f);
 
         GameObject viewportGo = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
         viewportGo.transform.SetParent(scrollGo.transform, false);
@@ -152,18 +179,18 @@ public partial class UmaViewerUI
         scroll.decelerationRate = 0.12f;
         scroll.scrollSensitivity = 28f;
 
-        CreateOverlayActionButton(rect, "取消", false, CancelVocalTrackSelection);
-        CreateOverlayActionButton(rect, "确认", true, ConfirmVocalTrackSelection);
+        CreateOverlayActionButton(panel, "取消", false, CancelVocalTrackSelection);
+        CreateOverlayActionButton(panel, "确认", true, ConfirmVocalTrackSelection);
 
         go.SetActive(false);
         _liveVocalOverlay = rect;
         return rect;
     }
 
-    private void EnsureLiveVocalPanel(LiveEntry entry)
+    private bool EnsureVocalSelectionBeforePlay(LiveEntry entry)
     {
         if (entry == null || LiveSelectInfoText == null)
-            return;
+            return false;
 
         bool songChanged = _vocalSingerSongId != entry.MusicId;
         if (songChanged)
@@ -176,28 +203,45 @@ public partial class UmaViewerUI
 
         RectTransform overlay = GetOrCreateLiveVocalOverlay();
         if (overlay == null)
-            return;
+            return false;
 
-        bool editing = overlay.gameObject.activeSelf;
         RefreshVocalMissingCharacters(entry);
+        AfcLog.Mark("[LiveAudio] play-check song=" + entry.MusicId +
+            " missing=" + _vocalMissingCharaIds.Count + " tracks=" + _vocalSingerIds.Count);
 
-        if (_vocalMissingCharaIds.Count == 0 || _vocalSingerIds.Count == 0)
+        if (_vocalSingerIds.Count == 0 || _vocalMissingCharaIds.Count == 0)
         {
             overlay.gameObject.SetActive(false);
-            return;
+            return false;
         }
 
-        if (!editing)
+        bool complete = _vocalMissingCharaIds.All(id =>
+            _liveVocalTrackMap.ContainsKey(id) && _liveVocalTrackMap[id] > 0);
+        if (complete)
         {
-            _pendingVocalTrackMap.Clear();
-            foreach (KeyValuePair<int, int> pair in _liveVocalTrackMap)
-                _pendingVocalTrackMap[pair.Key] = pair.Value;
+            overlay.gameObject.SetActive(false);
+            return false;
         }
 
+        _pendingVocalTrackMap.Clear();
+        foreach (KeyValuePair<int, int> pair in _liveVocalTrackMap)
+            _pendingVocalTrackMap[pair.Key] = pair.Value;
         NormalizePendingVocalTrackMap();
-        RebuildVocalTrackButtons();
+        string signature = string.Join(",", _vocalMissingCharaIds) + "|" + string.Join(",", _vocalSingerIds);
+        if (_vocalTrackUiSignature != signature || _vocalTrackContent == null || _vocalTrackContent.childCount == 0)
+        {
+            _vocalTrackUiSignature = signature;
+            RebuildVocalTrackButtons();
+        }
+        else
+        {
+            RefreshVocalTrackSelection();
+        }
         overlay.gameObject.SetActive(true);
         overlay.SetAsLastSibling();
+        AfcLog.Mark("[LiveAudio] selection shown song=" + entry.MusicId +
+            " missingIds=" + string.Join(",", _vocalMissingCharaIds));
+        return true;
     }
 
     private void RefreshVocalSingerList(int songId)
@@ -216,20 +260,21 @@ public partial class UmaViewerUI
             if (entry == null || string.IsNullOrEmpty(entry.Name) ||
                 !entry.Name.EndsWith(".awb", StringComparison.OrdinalIgnoreCase))
                 continue;
-            if (!string.IsNullOrEmpty(entry.FilePath) && !File.Exists(entry.FilePath))
-                continue;
 
             Match match = pattern.Match(entry.Name);
-            if (match.Success &&
-                int.TryParse(match.Groups[1].Value, out int id) &&
-                id > 0 && seen.Add(id))
-            {
+            if (!match.Success || !int.TryParse(match.Groups[1].Value, out int id) || id <= 0)
+                continue;
+            // Check the candidate path directly. FilePath performs extra cache
+            // validation and is too expensive when called for every sound entry.
+            if (!string.IsNullOrEmpty(entry.Path) && !File.Exists(entry.Path))
+                continue;
+            if (seen.Add(id))
                 _vocalSingerIds.Add(id);
-            }
         }
 
         _vocalSingerIds.Sort();
         Debug.Log($"[LiveAudio] Song {songId}: {_vocalSingerIds.Count} local vocal tracks");
+        AfcLog.Mark("[LiveAudio] tracks song=" + songId + " count=" + _vocalSingerIds.Count);
     }
 
     private void RefreshVocalMissingCharacters(LiveEntry entry)
@@ -239,10 +284,13 @@ public partial class UmaViewerUI
         if (cast == null || cast.Count == 0)
             return;
 
-        int singerCount = ReadLiveSingerCount(entry);
-        if (singerCount <= 0)
-            singerCount = Math.Min(7, cast.Count);
-        singerCount = Math.Min(Math.Min(7, singerCount), cast.Count);
+        // The viewer can expose all cast slots in multi-character Lives. The
+        // audio plan still uses the authored singer-part count internally, but
+        // the replacement UI must also cover later slots that have no track.
+        int singerCount = cast.Count;
+        // Keep the part count read for diagnostics and cache warmup, without
+        // hiding later cast members that can be missing a vocal track.
+        int authoredSingerCount = ReadLiveSingerCount(entry);
 
         HashSet<int> trackIds = new HashSet<int>(_vocalSingerIds);
         HashSet<int> seenCharacters = new HashSet<int>();
@@ -257,7 +305,10 @@ public partial class UmaViewerUI
             _vocalMissingCharaIds.Add(charaId);
         }
 
-        Debug.Log($"[LiveAudio] Song {entry.MusicId}: missing tracks for {_vocalMissingCharaIds.Count} character(s), singers={singerCount}");
+        string missingIds = string.Join(",", _vocalMissingCharaIds);
+        Debug.Log($"[LiveAudio] Song {entry.MusicId}: missing tracks for {_vocalMissingCharaIds.Count} character(s), cast={singerCount}, authoredSingers={authoredSingerCount}, ids={missingIds}");
+        AfcLog.Mark("[LiveAudio] missing song=" + entry.MusicId + " count=" + _vocalMissingCharaIds.Count +
+            " cast=" + singerCount + " authoredSingers=" + authoredSingerCount + " ids=" + missingIds);
     }
 
     private List<LiveCharacterLoadData> ResolveCurrentLiveCast(LiveEntry entry)
@@ -284,6 +335,8 @@ public partial class UmaViewerUI
 
     private int ReadLiveSingerCount(LiveEntry entry)
     {
+        if (_vocalSingerCountSongId == entry.MusicId)
+            return _vocalSingerCount;
         if (Main == null || Main.AbList == null)
             return 0;
 
@@ -291,17 +344,25 @@ public partial class UmaViewerUI
         if (!Main.AbList.TryGetValue(path, out UmaDatabaseEntry partAsset) || partAsset == null)
             return 0;
 
+        int count = 0;
         try
         {
             AssetBundle bundle = UmaAssetManager.LoadAssetBundle(partAsset);
             TextAsset partData = bundle == null ? null : bundle.LoadAsset<TextAsset>($"m{entry.MusicId}_part");
-            return partData == null ? 0 : new PartEntry(partData.text).SingerCount;
+            if (partData != null)
+                count = new PartEntry(partData.text).SingerCount;
         }
         catch (Exception error)
         {
             Debug.LogWarning($"[LiveAudio] Could not read singer count for {entry.MusicId}: {error.Message}");
-            return 0;
         }
+        finally
+        {
+            UmaAssetManager.UnloadAssetBundle(partAsset, false);
+        }
+        _vocalSingerCountSongId = entry.MusicId;
+        _vocalSingerCount = count;
+        return count;
     }
 
     private void NormalizePendingVocalTrackMap()
@@ -368,9 +429,9 @@ public partial class UmaViewerUI
 
             TextMeshProUGUI header = headerGo.GetComponent<TextMeshProUGUI>();
             header.font = TMP_Settings.defaultFontAsset;
-            header.fontSize = 20f;
-            header.color = new Color(0.78f, 1f, 0.78f, 1f);
-            header.alignment = TextAlignmentOptions.MidlineLeft;
+            header.fontSize = 22f;
+            header.color = new Color(0.84f, 1f, 0.84f, 1f);
+            header.alignment = TextAlignmentOptions.Center;
             header.enableWordWrapping = false;
             header.raycastTarget = false;
             header.text = charaId + " " + GetVocalCharacterName(charaId);
@@ -404,7 +465,8 @@ public partial class UmaViewerUI
                 buttonGo.layer = groupGo.layer;
 
                 Image image = buttonGo.GetComponent<Image>();
-                image.color = new Color(0.18f, 0.22f, 0.18f, 0.98f);
+                image.color = new Color(0.22f, 0.32f, 0.24f, 0.96f);
+                ApplyRounded(image);
                 Button button = buttonGo.GetComponent<Button>();
                 button.targetGraphic = image;
                 button.onClick.AddListener(() => SelectVocalTrack(capturedMissing, capturedProvider));
@@ -420,9 +482,9 @@ public partial class UmaViewerUI
 
                 TextMeshProUGUI label = labelGo.GetComponent<TextMeshProUGUI>();
                 label.font = TMP_Settings.defaultFontAsset;
-                label.fontSize = 18f;
-                label.color = new Color(0.92f, 0.92f, 0.92f, 1f);
-                label.alignment = TextAlignmentOptions.MidlineLeft;
+                label.fontSize = 20f;
+                label.color = new Color(0.96f, 0.98f, 0.96f, 1f);
+                label.alignment = TextAlignmentOptions.Center;
                 label.enableWordWrapping = false;
                 label.raycastTarget = false;
                 labels[providerId] = label;
@@ -451,8 +513,8 @@ public partial class UmaViewerUI
                 Image background = providerPair.Value.transform.parent.GetComponent<Image>();
                 if (background != null)
                     background.color = isSelected
-                        ? new Color(0.18f, 0.48f, 0.24f, 1f)
-                        : new Color(0.18f, 0.22f, 0.18f, 0.98f);
+                        ? new Color(0.24f, 0.62f, 0.30f, 1f)
+                        : new Color(0.22f, 0.32f, 0.24f, 0.96f);
             }
         }
     }
@@ -497,10 +559,13 @@ public partial class UmaViewerUI
         ApplyLiveVocalTrackMap();
         HideLiveVocalOverlay();
         Debug.Log($"[LiveAudio] confirmed {_liveVocalTrackMap.Count} character track mapping(s)");
+        if (_resumePlayAfterVocalConfirm)
+            StartLivePlay();
     }
 
     private void CancelVocalTrackSelection()
     {
+        _resumePlayAfterVocalConfirm = false;
         HideLiveVocalOverlay();
         Debug.Log("[LiveAudio] cancelled character track mapping edit");
     }
@@ -528,13 +593,14 @@ public partial class UmaViewerUI
         rect.anchorMin = new Vector2(rightSide ? 1f : 0f, 0f);
         rect.anchorMax = rect.anchorMin;
         rect.pivot = new Vector2(rightSide ? 1f : 0f, 0f);
-        rect.anchoredPosition = new Vector2(rightSide ? -20f : 20f, 14f);
-        rect.sizeDelta = new Vector2(190f, 44f);
+        rect.anchoredPosition = new Vector2(rightSide ? -24f : 24f, 16f);
+        rect.sizeDelta = new Vector2(260f, 48f);
 
         Image image = buttonGo.GetComponent<Image>();
         image.color = rightSide
-            ? new Color(0.20f, 0.52f, 0.26f, 1f)
-            : new Color(0.24f, 0.24f, 0.24f, 1f);
+            ? new Color(0.24f, 0.62f, 0.30f, 0.98f)
+            : new Color(0.28f, 0.34f, 0.30f, 0.98f);
+        ApplyRounded(image);
         Button button = buttonGo.GetComponent<Button>();
         button.targetGraphic = image;
         button.onClick.AddListener(action);
@@ -555,6 +621,42 @@ public partial class UmaViewerUI
         text.enableWordWrapping = false;
         text.raycastTarget = false;
         text.text = label;
+    }
+
+    private static void ApplyRounded(Image image)
+    {
+        if (image == null)
+            return;
+        if (_roundedSprite == null)
+            _roundedSprite = CreateRoundedSprite();
+        image.sprite = _roundedSprite;
+        image.type = Image.Type.Sliced;
+        image.pixelsPerUnitMultiplier = 1f;
+    }
+
+    private static Sprite CreateRoundedSprite()
+    {
+        const int size = 64;
+        const int radius = 14;
+        Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        texture.name = "VocalRoundedButton";
+        texture.filterMode = FilterMode.Bilinear;
+        texture.wrapMode = TextureWrapMode.Clamp;
+        Color32 clear = new Color32(255, 255, 255, 0);
+        Color32 solid = new Color32(255, 255, 255, 255);
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                int dx = Mathf.Max(radius - x, x - (size - 1 - radius));
+                int dy = Mathf.Max(radius - y, y - (size - 1 - radius));
+                bool inside = dx <= 0 || dy <= 0 || dx * dx + dy * dy <= radius * radius;
+                texture.SetPixel(x, y, inside ? (Color)solid : (Color)clear);
+            }
+        }
+        texture.Apply(false, true);
+        return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f),
+            100f, 0, SpriteMeshType.FullRect, new Vector4(18f, 18f, 18f, 18f));
     }
 
     private Button CreateCompactButton(string label, Transform parent, Vector2 position,

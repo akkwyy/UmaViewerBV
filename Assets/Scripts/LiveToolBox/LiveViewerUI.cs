@@ -64,6 +64,8 @@ public class LiveViewerUI : MonoBehaviour
                 toggle.onValueChanged.AddListener(value=>LiveSubtitleSettings.SetEnabled(value));
             }
         LiveSubtitleSettings.Changed+=RefreshSubtitleToggle;
+        if (GetComponent<LivePlaybackOverlay>() == null)
+            gameObject.AddComponent<LivePlaybackOverlay>();
         //TrueProgressBar = (UnityEngine.UIElements.Slider)ProgressBar;
     }
 
